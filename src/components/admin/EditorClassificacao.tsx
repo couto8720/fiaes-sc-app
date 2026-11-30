@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type FocusEvent } from "react";
 import { guardarClassificacao } from "@/app/admin/acoes/classificacao";
 import { ESTADO_INICIAL } from "@/app/admin/acoes/tipos";
 import { lerTabelaColada, problemasLinha, type LinhaClassificacao } from "@/lib/colarTabela";
@@ -35,6 +35,20 @@ const paraDados = (l: LinhaEditor): LinhaClassificacao => ({
   ...(Object.fromEntries(NUMEROS.map(([c]) => [c, l[c] === "" ? NaN : Number(l[c])])) as Record<(typeof NUMEROS)[number][0], number>),
 });
 
+const pontosDe = (l: LinhaEditor) => Number(l.pontos) || 0;
+
+/**
+ * Lugares calculados pelos pontos. Em caso de empate fica a ordem que a tabela já tinha
+ * (a da associação usa confronto direto, que a app não consegue saber), e acerta-se com ↑ ↓.
+ * Não mexe na ordem das linhas, só no número do lugar.
+ */
+const calcularLugares = (linhas: LinhaEditor[]): LinhaEditor[] => {
+  const ordem = [...linhas].sort((a, b) => pontosDe(b) - pontosDe(a)); // sort é estável
+  const lugar = new Map(ordem.map((l, k) => [l.chave, String(k + 1)]));
+  return linhas.map((l) => ({ ...l, posicao: lugar.get(l.chave)! }));
+};
+const porLugar = (linhas: LinhaEditor[]) => [...linhas].sort((a, b) => Number(a.posicao) - Number(b.posicao));
+
 export function EditorClassificacao({
   escalaoId,
   iniciais,
@@ -58,23 +72,38 @@ export function EditorClassificacao({
     setLinhas(novas);
     setAlterado(true);
   };
-  const editar = (chave: number, campo: keyof LinhaEditor, valor: string | boolean) =>
-    mudar(
-      linhas.map((l) =>
-        l.chave === chave
-          ? { ...l, [campo]: valor }
-          : campo === "e_o_clube" && valor === true
-            ? { ...l, e_o_clube: false } // só uma equipa é o clube
-            : l,
-      ),
+  const editar = (chave: number, campo: keyof LinhaEditor, valor: string | boolean) => {
+    const novas = linhas.map((l) =>
+      l.chave === chave
+        ? { ...l, [campo]: valor }
+        : campo === "e_o_clube" && valor === true
+          ? { ...l, e_o_clube: false } // só uma equipa é o clube
+          : l,
     );
+    mudar(campo === "pontos" ? calcularLugares(novas) : novas);
+  };
+
+  /** Quando se sai de uma linha, as equipas passam para o lugar novo. */
+  const arrumar = (e: FocusEvent<HTMLTableRowElement>) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return; // ainda na mesma linha
+    setLinhas((atuais) => porLugar(atuais));
+  };
+
+  /** Troca duas equipas com os mesmos pontos (desempate à mão). */
+  const trocar = (i: number, j: number) => {
+    const novas = [...linhas];
+    [novas[i], novas[j]] = [novas[j], novas[i]];
+    mudar(novas.map((l, k) => ({ ...l, posicao: String(k + 1) })));
+  };
+  const empatados = (i: number, j: number) =>
+    j >= 0 && j < linhas.length && pontosDe(linhas[i]) === pontosDe(linhas[j]);
 
   const lerColado = () => {
     const r = lerTabelaColada(texto, nomesClube);
     setAvisos(r.avisos);
     if (!r.linhas.length) return;
     if (linhas.length && !window.confirm(`Substituir a tabela atual pelas ${r.linhas.length} equipas coladas?`)) return;
-    mudar(r.linhas.map(paraEditor));
+    mudar(porLugar(r.linhas.map(paraEditor))); // fica o lugar que vem do site
     setTexto("");
   };
 
@@ -91,13 +120,17 @@ export function EditorClassificacao({
   };
 
   const adicionar = () =>
-    mudar([
-      ...linhas,
-      paraEditor({
-        posicao: linhas.length + 1, equipa: "", e_o_clube: false, jogos: 0, vitorias: 0, empates: 0,
-        derrotas: 0, golos_marcados: 0, golos_sofridos: 0, pontos: 0,
-      }),
-    ]);
+    mudar(
+      calcularLugares([
+        ...linhas,
+        paraEditor({
+          posicao: linhas.length + 1, equipa: "", e_o_clube: false, jogos: 0, vitorias: 0, empates: 0,
+          derrotas: 0, golos_marcados: 0, golos_sofridos: 0, pontos: 0,
+        }),
+      ]),
+    );
+  const remover = (chave: number) =>
+    mudar(porLugar(linhas.filter((x) => x.chave !== chave)).map((l, k) => ({ ...l, posicao: String(k + 1) })));
 
   const celula = "h-10 w-11 rounded-lg border border-borda bg-superficie text-center tabular outline-none focus:border-clube dark:focus:border-destaque";
 
@@ -140,14 +173,25 @@ export function EditorClassificacao({
             </tr>
           </thead>
           <tbody>
-            {linhas.map((l) => {
+            {linhas.map((l, i) => {
               const problemas = problemasLinha(paraDados(l));
+              const setaBotao = "h-5 w-6 text-xs leading-none text-suave hover:text-clube dark:hover:text-destaque";
               return (
-                <tr key={l.chave} className={l.e_o_clube ? "bg-clube/10 dark:bg-destaque/10" : ""}>
+                <tr key={l.chave} onBlur={arrumar} className={l.e_o_clube ? "bg-clube/10 dark:bg-destaque/10" : ""}>
                   <td className="text-center">
                     <input type="radio" name="clube" checked={l.e_o_clube} onChange={() => editar(l.chave, "e_o_clube", true)} aria-label={`${l.equipa || "Equipa"} é o clube`} className="h-4 w-4 accent-[var(--cor-primaria)]" />
                   </td>
-                  <td><input inputMode="numeric" value={l.posicao} onChange={(e) => editar(l.chave, "posicao", e.target.value)} aria-label="Posição" className={celula} /></td>
+                  <td>
+                    <div className="flex items-center justify-center gap-0.5">
+                      <span className="tabular w-7 text-center font-bold" aria-label="Lugar" title="Calculado pelos pontos">{l.posicao}.º</span>
+                      {(empatados(i, i - 1) || empatados(i, i + 1)) && (
+                        <span className="flex flex-col">
+                          <button type="button" onClick={() => trocar(i, i - 1)} disabled={!empatados(i, i - 1)} aria-label={`Subir ${l.equipa} (empate)`} title="Empate: subir" className={`${setaBotao} disabled:invisible`}>▲</button>
+                          <button type="button" onClick={() => trocar(i, i + 1)} disabled={!empatados(i, i + 1)} aria-label={`Descer ${l.equipa} (empate)`} title="Empate: descer" className={`${setaBotao} disabled:invisible`}>▼</button>
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="min-w-40">
                     <input value={l.equipa} onChange={(e) => editar(l.chave, "equipa", e.target.value)} aria-label="Equipa" maxLength={80} className="h-10 w-full rounded-lg border border-borda bg-superficie px-2 outline-none focus:border-clube dark:focus:border-destaque" />
                     {problemas.length > 0 && <span className="text-xs font-semibold text-empate">⚠ {problemas.join(" · ")}</span>}
@@ -158,7 +202,7 @@ export function EditorClassificacao({
                     </td>
                   ))}
                   <td>
-                    <button type="button" onClick={() => mudar(linhas.filter((x) => x.chave !== l.chave))} aria-label={`Remover ${l.equipa}`} className="h-10 w-10 rounded-lg text-lg text-suave hover:text-derrota">×</button>
+                    <button type="button" onClick={() => remover(l.chave)} aria-label={`Remover ${l.equipa}`} className="h-10 w-10 rounded-lg text-lg text-suave hover:text-derrota">×</button>
                   </td>
                 </tr>
               );
@@ -166,11 +210,16 @@ export function EditorClassificacao({
           </tbody>
         </table>
       </div>
+      <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={adicionar} className="h-10 rounded-xl border border-borda px-4 text-sm font-semibold">+ Equipa</button>
-        <button type="button" onClick={ordenarPorPontos} disabled={linhas.length < 2} className="h-10 rounded-xl border border-borda px-4 text-sm font-semibold disabled:opacity-40">
-          Ordenar por pontos
+        <button type="button" onClick={ordenarPorPontos} disabled={linhas.length < 2} title="Nos empates de pontos, põe à frente quem tem melhor diferença de golos" className="h-10 rounded-xl border border-borda px-4 text-sm font-semibold disabled:opacity-40">
+          Desempatar pelos golos
         </button>
+      </div>
+      <p className="text-xs text-suave">
+        O lugar atualiza-se sozinho quando mudas os pontos. Em caso de empate, usa ▲ ▼ ou &quot;Desempatar pelos golos&quot;.
+      </p>
       </div>
 
       {/* 3. Gravar */}
