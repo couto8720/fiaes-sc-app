@@ -71,7 +71,13 @@ export async function exigirSuperAdmin(): Promise<Sessao> {
   return sessao;
 }
 
-export const podeEditarEscalao = (s: Sessao, escalaoId: string) =>
+/** Para rotas da API: devolve a sessão de staff ativo, ou null (a rota responde 401 em vez de redirecionar). */
+export async function sessaoStaffApi(): Promise<Sessao | null> {
+  const estado = await lerSessao();
+  return estado.tipo === "ok" ? estado.sessao : null;
+}
+
+export const podeEditarEscalao =(s: Sessao, escalaoId: string) =>
   s.superAdmin || s.escaloes.some((e) => e.id === escalaoId);
 
 /** Endereço público do site (para links nos emails de convite e recuperação). */

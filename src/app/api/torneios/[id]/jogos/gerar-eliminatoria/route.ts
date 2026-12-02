@@ -1,3 +1,4 @@
+import { sessaoStaffApi } from "@/lib/sessao";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -5,6 +6,9 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const sessaoStaff = await sessaoStaffApi();
+  if (!sessaoStaff) return NextResponse.json({ error: "Sem acesso" }, { status: 401 });
+
   try {
     const { id } = await params;
     console.log("✅ API gerar-eliminatoria chamada para torneio:", id);

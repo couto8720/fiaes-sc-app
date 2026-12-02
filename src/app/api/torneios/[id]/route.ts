@@ -1,7 +1,11 @@
+import { sessaoStaffApi } from "@/lib/sessao";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const sessaoStaff = await sessaoStaffApi();
+  if (!sessaoStaff) return NextResponse.json({ error: "Sem acesso" }, { status: 401 });
+
   try {
     const { id } = await params;
     const supabase = await createClient();
@@ -45,6 +49,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const sessaoStaff = await sessaoStaffApi();
+  if (!sessaoStaff) return NextResponse.json({ error: "Sem acesso" }, { status: 401 });
+
   try {
     const { id } = await params;
     const supabase = await createClient();

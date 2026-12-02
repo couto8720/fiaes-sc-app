@@ -101,7 +101,7 @@ export async function checkRateLimit(
     }
 
     return {
-      allowed: existing.attempts + 1 < config.max,
+      allowed: existing.attempts + 1 <= config.max,
       remaining: Math.max(0, config.max - existing.attempts - 1),
       resetAt: recordResetAt,
     };

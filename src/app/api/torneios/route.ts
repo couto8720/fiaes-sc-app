@@ -1,12 +1,17 @@
+import { sessaoStaffApi } from "@/lib/sessao";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 export async function POST(req: NextRequest) {
+  const sessaoStaff = await sessaoStaffApi();
+  if (!sessaoStaff) return NextResponse.json({ error: "Sem acesso" }, { status: 401 });
+
   try {
     const supabase = await createClient();
     const body = await req.json();
 
-    const { nome, descricao, formato, num_grupos, equipas_por_grupo, avancar_por_grupo, vitoria_pontos, empate_pontos, criado_por } = body;
+    const { nome, descricao, formato, num_grupos, equipas_por_grupo, avancar_por_grupo, vitoria_pontos, empate_pontos } = body;
+    const criado_por = sessaoStaff.userId; // nunca confiar no id enviado pelo browser
 
     // Validar
     if (!nome || !formato || !criado_por) {

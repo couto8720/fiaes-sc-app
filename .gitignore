@@ -47,3 +47,6 @@ next-env.d.ts
 
 .vercel
 fix-rls.js
+
+# build local do Netlify (pode conter .env.local com chaves)
+.netlify/
