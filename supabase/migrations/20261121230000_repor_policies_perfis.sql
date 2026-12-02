@@ -15,3 +15,7 @@ create policy "ver perfil" on public.perfis for select to authenticated
   using (id = auth.uid() or public.is_super_admin());
 create policy "gerir perfis" on public.perfis for all to authenticated
   using (public.is_super_admin()) with check (public.is_super_admin());
+
+-- A migração 20261121114542 desligou o RLS em perfis; no remoto foi religado à mão. Religar aqui
+-- para uma instalação do zero ficar igual ao remoto.
+alter table public.perfis enable row level security;
