@@ -55,6 +55,16 @@ test("instalar-tudo.sql corre do zero e regista as migrações", async () => {
   assert.deepEqual(semRls.rows, []);
   const { rows: cfg } = await db.query("select nome_curto, cor_primaria from public.clube_config");
   assert.deepEqual(cfg, [{ nome_curto: "Fiães SC", cor_primaria: "#0B6B35" }]);
+
+  // Uma instalação nova não traz perfis (nem o super-admin com id fixo que uma migração antiga criava),
+  // e perfis fica ligado a auth.users: apagar a conta apaga o perfil.
+  const { rows: perfis } = await db.query("select count(*)::int as n from public.perfis");
+  assert.deepEqual(perfis, [{ n: 0 }]);
+  const { rows: fk } = await db.query(
+    `select pg_get_constraintdef(oid) as def from pg_constraint
+      where conrelid = 'public.perfis'::regclass and conname = 'perfis_id_fkey'`,
+  );
+  assert.deepEqual(fk, [{ def: "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE" }]);
 });
 
 test("convite: o perfil é criado mesmo sem permissão para chamar a função do trigger", async () => {

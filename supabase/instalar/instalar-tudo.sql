@@ -916,22 +916,19 @@ SET
 WHERE id = 'edb7bff1-e952-446e-877b-49e7c21cc582'::uuid;
 
 -- ===== 20261121121500_fix_perfis_admin_access.sql =====
--- Fix perfis table: remove broken FK constraint and insert Gabriel Couto admin user
+-- Fix perfis table: remove broken FK constraint
 -- The original FK constraint was pointing to a non-existent or inaccessible users table
 -- We need to allow perfis to be created without that constraint
 
 -- Drop the broken foreign key constraint
 ALTER TABLE public.perfis DROP CONSTRAINT IF EXISTS perfis_id_fkey;
 
--- Insert Gabriel Couto as super_admin if not already present
-INSERT INTO public.perfis (id, nome, email, papel, ativo)
-VALUES ('edb7bff1-e952-446e-877b-49e7c21cc582'::uuid, 'Gabriel Couto', 'gabrielcoutoassuncao@gmail.com', 'super_admin', true)
-ON CONFLICT (id) DO UPDATE
-SET
-  nome = EXCLUDED.nome,
-  email = EXCLUDED.email,
-  papel = EXCLUDED.papel,
-  ativo = EXCLUDED.ativo;
+-- (3/12/2026) Esta migração também criava o super-admin com um id fixo e o email pessoal escrito aqui.
+-- Isso já foi aplicado na base de dados remota; numa instalação do zero não faz sentido (o perfil ficava
+-- sem conta em auth.users) e o repositório é público, por isso o INSERT foi retirado.
+-- A ligação perfis -> auth.users volta em 20261203120000_repor_ligacao_perfis_auth.sql.
+-- O primeiro super-admin de uma instalação nova cria-se a partir de uma conta real
+-- (supabase/promover-super-admin.sql, ver README).
 
 -- ===== 20261121150000_grant_service_role.sql =====
 -- Grant necessárias ao service_role para operações do servidor
@@ -1206,6 +1203,19 @@ create policy "gerir perfis" on public.perfis for all to authenticated
 -- para uma instalação do zero ficar igual ao remoto.
 alter table public.perfis enable row level security;
 
+-- ===== 20261203120000_repor_ligacao_perfis_auth.sql =====
+-- Repõe a ligação perfis.id -> auth.users(id), retirada em 20261121121500.
+-- Sem ela, apagar uma conta em auth.users deixava o perfil de staff para trás (com o papel e o acesso).
+-- Antes de ligar, apaga perfis sem conta (na base remota não havia nenhum a 3/12/2026; numa instalação
+-- do zero não há nenhum).
+
+delete from public.perfis p
+where not exists (select 1 from auth.users u where u.id = p.id);
+
+alter table public.perfis drop constraint if exists perfis_id_fkey;
+alter table public.perfis
+  add constraint perfis_id_fkey foreign key (id) references auth.users (id) on delete cascade;
+
 -- ===== Registo das migrações (para a CLI do Supabase saber o que já está aplicado) =====
 create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
@@ -1239,4 +1249,5 @@ insert into supabase_migrations.schema_migrations (version, name, statements) va
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121210000', 'alinhar_remoto', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121220000', 'limpeza_automatica', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121230000', 'repor_policies_perfis', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261203120000', 'repor_ligacao_perfis_auth', '{}') on conflict (version) do nothing;
 notify pgrst, 'reload schema';
