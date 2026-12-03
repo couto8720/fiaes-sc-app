@@ -109,7 +109,6 @@ export async function POST(
       );
     }
 
-    const agora = new Date().toISOString();
     const jogos = [
       // Semi-finais (rodada 1)
       {

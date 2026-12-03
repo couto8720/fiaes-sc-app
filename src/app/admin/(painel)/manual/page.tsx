@@ -14,7 +14,7 @@ export default function PaginaPainelManual() {
 }
 
 async function ConteudoPainel() {
-  const sessao = await exigirSessao();
+  await exigirSessao();
 
   const opcoes = [
     {

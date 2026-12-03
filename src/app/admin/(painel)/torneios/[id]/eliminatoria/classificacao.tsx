@@ -77,20 +77,6 @@ export function Classificacao({ jogos }: ClassificacaoProps) {
     );
   }
 
-  // Encontrar vencedores e perdedores dos semi-finais
-  const sf1 = semifinais[0];
-  const sf2 = semifinais[1];
-
-  const vencedor1 =
-    sf1.golos_equipa_1! > sf1.golos_equipa_2! ? sf1.equipa_1 : sf1.equipa_2;
-  const perdedor1 =
-    sf1.golos_equipa_1! > sf1.golos_equipa_2! ? sf1.equipa_2 : sf1.equipa_1;
-
-  const vencedor2 =
-    sf2.golos_equipa_1! > sf2.golos_equipa_2! ? sf2.equipa_1 : sf2.equipa_2;
-  const perdedor2 =
-    sf2.golos_equipa_1! > sf2.golos_equipa_2! ? sf2.equipa_2 : sf2.equipa_1;
-
   // Encontrar resultado da disputa de 3º e final
   const disputa3 = rodada2[0];
   const final = rodada2[1];

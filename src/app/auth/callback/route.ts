@@ -49,20 +49,6 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Successful authentication
-    // On first OAuth login, Supabase auto-creates user in auth
-    // Now we might need to create a profile in our profiles table if it doesn't exist
-
-    const { data: profile } = await supabase
-      .from("perfis")
-      .select("id")
-      .eq("id", data.user.id)
-      .maybeSingle();
-
-    // If no profile exists for this OAuth user, they're a new user
-    // Don't auto-create profile - let them go through registration or just access public areas
-    // Admin can assign them staff roles later
-
     // Redirect to next URL or admin panel
     const redirectUrl = next ? decodeURIComponent(next) : "/admin";
 

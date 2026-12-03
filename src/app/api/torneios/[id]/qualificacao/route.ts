@@ -167,7 +167,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         // Calcular pontos das equipas
         const equipasPontos: Record<string, { id: string; nome: string; pontos: number; saldo: number }> = {};
 
-        let jogosProcessados = 0;
         for (const jogo of jogosGrupo) {
           if (
             jogo.golos_equipa_1 === null ||
@@ -183,7 +182,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             });
             continue;
           }
-          jogosProcessados++;
 
           const equipa1 = jogo.equipa_1;
           const equipa2 = jogo.equipa_2;

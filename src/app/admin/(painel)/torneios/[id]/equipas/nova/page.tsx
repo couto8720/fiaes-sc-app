@@ -9,7 +9,7 @@ export const instant = false;
 
 export default async function PaginaNovaEquipa({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const sessao = await exigirSessao();
+  await exigirSessao();
   const supabase = await createClient();
 
   // Buscar torneio

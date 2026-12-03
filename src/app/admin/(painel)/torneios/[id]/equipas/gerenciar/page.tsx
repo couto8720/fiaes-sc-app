@@ -34,7 +34,6 @@ export default async function PaginaGerenciarEquipas({ params }: { params: Promi
 
       <GerenciadorEquipas
         torneioId={id}
-        torneio={torneio}
         fases={(fases || [])}
         equipasIniciais={(equipas || [])}
       />

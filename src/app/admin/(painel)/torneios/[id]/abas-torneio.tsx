@@ -36,22 +36,16 @@ interface Fase {
   nome: string;
 }
 
-interface Local {
-  id: string;
-  nome: string;
-}
-
 interface AbasTorneioProps {
   torneioId: string;
   equipas: Equipa[];
   jogos: Jogo[];
   fases: Fase[];
   mapEquipas: Record<string, string>;
-  locais: Local[];
   mapLocais: Record<string, string>;
 }
 
-export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, locais, mapLocais }: AbasTorneioProps) {
+export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapLocais }: AbasTorneioProps) {
   const router = useRouter();
   const [abaAtiva, setAbaAtiva] = useState<"equipas" | "jogos" | "classificacao">("equipas");
   const [carregandoGerar, setCarregandoGerar] = useState(false);
@@ -62,7 +56,6 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, loca
   // Calcular estatísticas das equipas baseado nos jogos realizados
   function calcularEstatisticasEquipas(equipas: Equipa[], jogos: Jogo[]): Record<string, Equipa> {
     const stats: Record<string, Equipa> = {};
-    const equipasMap = new Map(equipas.map(e => [e.id, e]));
 
     // Inicializar com dados das equipas
     equipas.forEach(equipa => {
@@ -233,6 +226,10 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, loca
 
   return (
     <div className="space-y-6">
+      {erroGerar && (
+        <p className="rounded-xl bg-derrota/10 px-4 py-3 text-sm font-medium text-derrota">❌ {erroGerar}</p>
+      )}
+
       {/* Abas */}
       <div className="border-b border-borda">
         <div className="flex gap-4">

@@ -1,5 +1,4 @@
 "use client";
-import type { Torneio } from "@/lib/supabase/database.types";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -46,7 +45,6 @@ interface Apuramento {
 
 interface VisualizadorQualificacaoProps {
   torneioId: string;
-  torneio: Torneio;
   fases: Fase[];
   equipas: Equipa[];
   jogos: Jogo[];
@@ -56,7 +54,6 @@ interface VisualizadorQualificacaoProps {
 
 export function VisualizadorQualificacao({
   torneioId,
-  torneio,
   fases,
   equipas,
   jogos,

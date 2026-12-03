@@ -10,7 +10,7 @@ export const instant = false;
 
 export default async function PaginaEditarTorneio({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const sessao = await exigirSessao();
+  await exigirSessao();
   const supabase = await createClient();
 
   const { data: torneio } = await supabase
