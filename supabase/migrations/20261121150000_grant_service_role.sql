@@ -10,13 +10,17 @@ grant select on public.perfis to service_role;
 grant select on public.perfis_escaloes to service_role;
 grant select on public.classificacoes to service_role;
 
--- Se houver tabelas adicionais:
-grant select on public.marcadores to service_role;
-grant select on public.jornadas to service_role;
-grant select on public.regras_qualificacao to service_role;
-grant select on public.equipas_torneio to service_role;
-grant select on public.eliminatoria to service_role;
-grant select on public.adeptos to service_role;
+-- Tabelas adicionais: só se existirem (marcadores, jornadas, regras_qualificacao e eliminatoria
+-- nunca existiram; sem esta verificação a migração falhava numa instalação do zero).
+do $$
+declare t text;
+begin
+  foreach t in array array['marcadores', 'jornadas', 'regras_qualificacao', 'equipas_torneio', 'eliminatoria', 'adeptos'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('grant select on public.%I to service_role', t);
+    end if;
+  end loop;
+end $$;
 
 -- Permissões de escrita para operações administrativas
 grant insert, update, delete on public.jogos to service_role;

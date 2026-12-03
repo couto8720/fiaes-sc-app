@@ -1,34 +1,29 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 
+const CHAVE = "lgpd-consent";
+
+// Lê a escolha guardada no browser. No servidor conta como "já escolheu", para o aviso só aparecer no cliente.
+function subscrever(aviso: () => void) {
+  window.addEventListener("storage", aviso);
+  return () => window.removeEventListener("storage", aviso);
+}
+const jaEscolheuNoBrowser = () => localStorage.getItem(CHAVE) !== null;
+const jaEscolheuNoServidor = () => true;
+
 export function LGPDBanner() {
-  const [isVisible, setIsVisible] = useState(false);
+  const jaEscolheu = useSyncExternalStore(subscrever, jaEscolheuNoBrowser, jaEscolheuNoServidor);
+  const [escolheuAgora, setEscolheuAgora] = useState(false);
+  const isVisible = !jaEscolheu && !escolheuAgora;
 
-  useEffect(() => {
-    // Verificar se utilizador já deu consentimento
-    const hasConsent = localStorage.getItem("lgpd-consent");
-    if (!hasConsent) {
-      setIsVisible(true);
-    }
-  }, []);
-
-  const handleAccept = () => {
-    localStorage.setItem("lgpd-consent", JSON.stringify({
-      accepted: true,
-      timestamp: new Date().toISOString(),
-    }));
-    setIsVisible(false);
+  const guardar = (accepted: boolean) => {
+    localStorage.setItem(CHAVE, JSON.stringify({ accepted, timestamp: new Date().toISOString() }));
+    setEscolheuAgora(true);
   };
-
-  const handleDecline = () => {
-    localStorage.setItem("lgpd-consent", JSON.stringify({
-      accepted: false,
-      timestamp: new Date().toISOString(),
-    }));
-    setIsVisible(false);
-  };
+  const handleAccept = () => guardar(true);
+  const handleDecline = () => guardar(false);
 
   if (!isVisible) return null;
 

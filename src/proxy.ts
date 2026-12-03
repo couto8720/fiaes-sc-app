@@ -1,10 +1,9 @@
 import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
 import { atualizarSessao } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
   // Atualizar sessão Supabase
-  let response = await atualizarSessao(request);
+  const response = await atualizarSessao(request);
 
   // 1. HSTS (HTTP Strict-Transport-Security)
   // Obriga HTTPS em produção por 1 ano

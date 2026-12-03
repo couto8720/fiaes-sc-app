@@ -1,3 +1,5 @@
+-- Script antigo, de uma só vez (não é uma migração). As permissões do service_role estão nas migrações
+-- 20261121150000_grant_service_role.sql e 20261121210000_alinhar_remoto.sql. Guardado só como referência.
 -- Grant necessárias ao service_role
 grant select on public.escaloes to service_role;
 grant select on public.jogos to service_role;

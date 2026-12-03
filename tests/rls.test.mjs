@@ -42,6 +42,7 @@ before(async () => {
   await db.exec(`
     create role anon nologin;
     create role authenticated nologin;
+    create role service_role nologin bypassrls;
     create schema auth;
     create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb, invited_at timestamptz);
     create function auth.uid() returns uuid language sql stable as
@@ -50,10 +51,20 @@ before(async () => {
     grant usage on schema auth, public to anon, authenticated;
     -- Permissões por omissão do Supabase (tudo para anon/authenticated); as migrações restringem-nas.
     alter default privileges in schema public grant all on tables to anon, authenticated;
+    -- O PGlite não tem pg_cron: simular o essencial (cron.job, schedule, unschedule).
+    create schema cron;
+    create table cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text);
+    create function cron.schedule(nome text, quando text, comando text) returns bigint language sql as
+      $$ insert into cron.job (jobname, schedule, command) values (nome, quando, comando) returning jobid $$;
+    create function cron.unschedule(nome text) returns boolean language sql as
+      $$ delete from cron.job where jobname = nome returning true $$;
   `);
 
   const migracoes = readdirSync(join(raiz, "migrations")).filter((f) => f.endsWith(".sql")).sort();
-  for (const f of migracoes) await db.exec(readFileSync(join(raiz, "migrations", f), "utf8"));
+  for (const f of migracoes) {
+    const sql = readFileSync(join(raiz, "migrations", f), "utf8").replace(/create extension if not exists pg_cron;/gi, "");
+    await db.exec(sql);
+  }
   await db.exec(readFileSync(join(raiz, "seed.sql"), "utf8"));
 
   await db.query(
@@ -163,7 +174,9 @@ test("super-admin edita tudo e gere escalões e perfis", async () => {
   const id = await umJogo(SENIORES);
   assert.equal((await como(U.super, "update public.jogos set notas = 'ok' where id = $1", [id])).affectedRows, 1);
   assert.equal((await como(U.super, "update public.escaloes set ordem = 9 where id = $1", [SENIORES])).affectedRows, 1);
-  assert.equal((await como(U.super, "select * from public.perfis")).rows.length, 3);
+  // Vê todos os perfis (a migração 20261121121500 também cria o perfil fixo do administrador).
+  const vistos = (await como(U.super, "select id from public.perfis")).rows.map((r) => r.id);
+  for (const id of Object.values(U)) assert.ok(vistos.includes(id), `super-admin devia ver ${id}`);
   await como(U.super, "insert into public.perfis_escaloes values ($1, $2)", [U.treinador13, SENIORES]);
   await como(U.super, "delete from public.perfis_escaloes where perfil_id = $1 and escalao_id = $2", [U.treinador13, SENIORES]);
 });

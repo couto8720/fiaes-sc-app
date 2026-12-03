@@ -30,7 +30,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -38,6 +38,9 @@ jobs:
 
       - name: Lint code
         run: npm run lint --if-present
+
+      - name: Tests
+        run: npm test
 
       - name: Type check
         run: npm run type-check --if-present
@@ -69,7 +72,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies

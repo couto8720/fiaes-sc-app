@@ -43,7 +43,7 @@ export function Classificacao({ jogos }: ClassificacaoProps) {
       <div className="rounded-2xl border border-borda-aviso bg-aviso/10 p-6">
         <p className="font-semibold text-aviso">⚠️ Semi-finais não geradas</p>
         <p className="mt-2 text-sm text-suave">
-          Clique em "Gerar Próxima Rodada" para criar os semi-finais.
+          Clique em “Gerar Próxima Rodada” para criar os semi-finais.
         </p>
       </div>
     );
@@ -71,7 +71,7 @@ export function Classificacao({ jogos }: ClassificacaoProps) {
       <div className="rounded-2xl border border-borda-aviso bg-aviso/10 p-6">
         <p className="font-semibold text-aviso">⚠️ Rodada 2 não gerada</p>
         <p className="mt-2 text-sm text-suave">
-          Clique em "Gerar Próxima Rodada" para criar a disputa de 3º lugar e final.
+          Clique em “Gerar Próxima Rodada” para criar a disputa de 3º lugar e final.
         </p>
       </div>
     );

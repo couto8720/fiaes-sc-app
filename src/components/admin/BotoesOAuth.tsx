@@ -15,7 +15,7 @@ export function BotoesOAuth({ redirectUrl }: { redirectUrl?: string }) {
 
     try {
       const supabase = createClient();
-      const baseUrl = redirectUrl || typeof window !== "undefined" ? window.location.origin : "";
+      const baseUrl = redirectUrl || window.location.origin;
 
       const { data, error: authError } = await supabase.auth.signInWithOAuth({
         provider,
@@ -31,7 +31,7 @@ export function BotoesOAuth({ redirectUrl }: { redirectUrl?: string }) {
       }
 
       if (data?.url) {
-        window.location.href = data.url;
+        window.location.assign(data.url);
       }
     } catch (err) {
       setError("Erro ao conectar com OAuth. Tenta novamente.");

@@ -1,5 +1,5 @@
 -- Instalação completa da base de dados do Fiães SC (gerado a partir de supabase/migrations).
--- Corre tudo numa só transação: ou fica tudo instalado, ou nada.
+-- Não editar à mão: correr `npm run db:instalar` para voltar a gerar.
 
 -- ===== 20261028000001_esquema.sql =====
 -- =========================================================
@@ -147,7 +147,6 @@ create trigger criar_perfil_novo_utilizador
   after insert on auth.users
   for each row execute function public.criar_perfil_novo_utilizador();
 
-
 -- ===== 20261028000002_rls.sql =====
 -- =========================================================
 -- Regras de acesso (RLS)
@@ -239,11 +238,9 @@ create policy "ver atribuicoes" on public.perfis_escaloes for select to authenti
 create policy "gerir atribuicoes" on public.perfis_escaloes for all to authenticated
   using (public.is_super_admin()) with check (public.is_super_admin());
 
-
 -- ===== 20261028000003_realtime.sql =====
 -- Tempo real: o público recebe as alterações de marcador e estado dos jogos.
 alter publication supabase_realtime add table public.jogos;
-
 
 -- ===== 20261028000004_permissoes.sql =====
 -- Permissões explícitas por tabela (camada antes do RLS).
@@ -263,7 +260,6 @@ grant select, insert, update, delete
      public.classificacoes, public.perfis, public.perfis_escaloes
   to authenticated;
 
-
 -- ===== 20261028000005_perfis_email.sql =====
 -- Email no perfil, para o super-admin ver quem é quem na lista de utilizadores
 -- (auth.users não é acessível pela API pública).
@@ -279,7 +275,6 @@ begin
   return new;
 end;
 $$;
-
 
 -- ===== 20261028000006_substituir_classificacao.sql =====
 -- Substitui a classificação inteira de um escalão numa só transação (tudo ou nada).
@@ -316,7 +311,6 @@ $$;
 
 revoke execute on function public.substituir_classificacao(uuid, jsonb) from public, anon;
 grant execute on function public.substituir_classificacao(uuid, jsonb) to authenticated;
-
 
 -- ===== 20261029000007_fiaes_e_golos.sql =====
 -- =========================================================
@@ -552,6 +546,666 @@ $$;
 revoke execute on function public.apagar_minha_conta() from public, anon;
 grant execute on function public.apagar_minha_conta() to authenticated;
 
+-- ===== 20261118000012_remover_escaloes.sql =====
+-- Remover escalões Sub-12, Sub-12 B e Veteranos
+-- Primeiro, remover dados relacionados (cascata automática)
+delete from public.escaloes where nome in ('Sub-12', 'Sub-12 B', 'Veteranos');
+
+-- ===== 20261118000013_torneios.sql =====
+-- =========================================================
+-- Tabelas para Torneios
+-- =========================================================
+
+create type public.formato_torneio as enum ('grupos', 'eliminatoria', 'grupos_eliminatoria', 'suico');
+create type public.tipo_fase as enum ('grupo', 'eliminatoria');
+create type public.criterio_classificacao as enum ('pontos', 'diferenca_golo', 'golo_marcado', 'confronto_direto', 'sorteio');
+create type public.estado_torneio as enum ('planejamento', 'em_curso', 'fase_grupos', 'fase_eliminatoria', 'terminado');
+
+create table public.torneios (
+  id              uuid primary key default gen_random_uuid(),
+  nome            text not null,
+  descricao       text,
+  data_inicio     date,
+  data_fim        date,
+
+  -- FORMATO
+  formato         public.formato_torneio not null,
+  num_grupos      smallint check (num_grupos > 0),
+  equipas_por_grupo smallint check (equipas_por_grupo > 0),
+  avancar_por_grupo smallint check (avancar_por_grupo > 0),
+
+  -- REGRAS
+  vitoria_pontos  smallint not null default 3,
+  empate_pontos   smallint not null default 1,
+
+  -- ESTADO
+  estado          public.estado_torneio not null default 'planejamento',
+  escalao_id      uuid references public.escaloes(id) on delete set null,
+
+  -- METADATA
+  criado_por      uuid not null references auth.users(id) on delete restrict,
+  criado_em       timestamptz not null default now(),
+  atualizado_em   timestamptz not null default now()
+);
+
+create table public.criterios_torneio (
+  id              uuid primary key default gen_random_uuid(),
+  torneio_id      uuid not null references public.torneios(id) on delete cascade,
+
+  ordem           smallint not null check (ordem > 0),
+  criterio        public.criterio_classificacao not null,
+  direcao         text not null default 'DESC' check (direcao in ('DESC', 'ASC')),
+
+  unique (torneio_id, ordem)
+);
+
+create table public.fases_torneio (
+  id              uuid primary key default gen_random_uuid(),
+  torneio_id      uuid not null references public.torneios(id) on delete cascade,
+
+  nome            text not null,
+  tipo            public.tipo_fase not null,
+  numero_grupo    smallint,
+
+  estado          public.estado_torneio not null default 'planejamento',
+  criado_em       timestamptz not null default now()
+);
+
+create table public.equipas_torneio (
+  id              uuid primary key default gen_random_uuid(),
+  torneio_id      uuid not null references public.torneios(id) on delete cascade,
+  fase_torneio_id uuid not null references public.fases_torneio(id) on delete cascade,
+
+  nome            text not null,
+  escalao_id      uuid references public.escaloes(id) on delete set null,
+
+  -- ESTATÍSTICAS (atualizadas automaticamente)
+  jogos           smallint not null default 0 check (jogos >= 0),
+  vitorias        smallint not null default 0 check (vitorias >= 0),
+  empates         smallint not null default 0 check (empates >= 0),
+  derrotas        smallint not null default 0 check (derrotas >= 0),
+  golos_marcados  smallint not null default 0 check (golos_marcados >= 0),
+  golos_sofridos  smallint not null default 0 check (golos_sofridos >= 0),
+  pontos          smallint not null default 0,
+
+  posicao_grupo   smallint,
+
+  criado_em       timestamptz not null default now(),
+  unique (torneio_id, fase_torneio_id, escalao_id)
+);
+
+create table public.jogos_torneio (
+  id              uuid primary key default gen_random_uuid(),
+  torneio_id      uuid not null references public.torneios(id) on delete cascade,
+  fase_torneio_id uuid references public.fases_torneio(id) on delete set null,
+
+  -- PODE REFERENCIAR UM JOGO NORMAL
+  jogo_id         uuid references public.jogos(id) on delete set null,
+
+  -- OU SER INDEPENDENTE
+  equipa_1_id     uuid not null references public.equipas_torneio(id) on delete restrict,
+  equipa_2_id     uuid not null references public.equipas_torneio(id) on delete restrict,
+
+  golos_equipa_1  smallint check (golos_equipa_1 >= 0),
+  golos_equipa_2  smallint check (golos_equipa_2 >= 0),
+
+  data_hora       timestamptz,
+  local_id        uuid references public.locais(id) on delete set null,
+
+  estado          public.estado_jogo not null default 'agendado',
+
+  criado_em       timestamptz not null default now(),
+  atualizado_em   timestamptz not null default now(),
+
+  check (equipa_1_id != equipa_2_id)
+);
+
+-- =========================================================
+-- Triggers para auto-calcular estatísticas
+-- =========================================================
+
+create function public.atualizar_stats_equipa_torneio() returns trigger
+language plpgsql set search_path = '' as $$
+declare
+  v_jogos integer;
+  v_vitorias integer;
+  v_empates integer;
+  v_derrotas integer;
+  v_gm integer;
+  v_gs integer;
+  v_pontos integer;
+begin
+  -- Calcular estatísticas para equipa_1
+  select
+    count(*) filter (where estado = 'final'),
+    count(*) filter (where estado = 'final' and golos_equipa_1 > golos_equipa_2),
+    count(*) filter (where estado = 'final' and golos_equipa_1 = golos_equipa_2),
+    count(*) filter (where estado = 'final' and golos_equipa_1 < golos_equipa_2),
+    coalesce(sum(golos_equipa_1) filter (where estado = 'final'), 0),
+    coalesce(sum(golos_equipa_2) filter (where estado = 'final'), 0)
+  into v_jogos, v_vitorias, v_empates, v_derrotas, v_gm, v_gs
+  from public.jogos_torneio
+  where equipa_1_id = new.equipa_1_id and estado = 'final';
+
+  v_pontos := (v_vitorias * (select vitoria_pontos from public.torneios where id = new.torneio_id))
+            + (v_empates * (select empate_pontos from public.torneios where id = new.torneio_id));
+
+  update public.equipas_torneio
+  set jogos = v_jogos, vitorias = v_vitorias, empates = v_empates, derrotas = v_derrotas,
+      golos_marcados = v_gm, golos_sofridos = v_gs, pontos = v_pontos
+  where id = new.equipa_1_id;
+
+  -- Mesmo para equipa_2
+  select
+    count(*) filter (where estado = 'final'),
+    count(*) filter (where estado = 'final' and golos_equipa_2 > golos_equipa_1),
+    count(*) filter (where estado = 'final' and golos_equipa_2 = golos_equipa_1),
+    count(*) filter (where estado = 'final' and golos_equipa_2 < golos_equipa_1),
+    coalesce(sum(golos_equipa_2) filter (where estado = 'final'), 0),
+    coalesce(sum(golos_equipa_1) filter (where estado = 'final'), 0)
+  into v_jogos, v_vitorias, v_empates, v_derrotas, v_gm, v_gs
+  from public.jogos_torneio
+  where equipa_2_id = new.equipa_2_id and estado = 'final';
+
+  v_pontos := (v_vitorias * (select vitoria_pontos from public.torneios where id = new.torneio_id))
+            + (v_empates * (select empate_pontos from public.torneios where id = new.torneio_id));
+
+  update public.equipas_torneio
+  set jogos = v_jogos, vitorias = v_vitorias, empates = v_empates, derrotas = v_derrotas,
+      golos_marcados = v_gm, golos_sofridos = v_gs, pontos = v_pontos
+  where id = new.equipa_2_id;
+
+  return new;
+end;
+$$;
+
+create trigger atualizar_stats_jogo_torneio
+  after insert or update on public.jogos_torneio
+  for each row execute function public.atualizar_stats_equipa_torneio();
+
+-- ===== 20261118000014_adicionar_eliminatoria.sql =====
+-- Adicionar campos para configuração da fase eliminatória
+
+alter table public.torneios
+  add column tem_terceiro_lugar boolean not null default false;
+
+-- Atualizar a descrição dos comentários para clareza
+comment on column public.torneios.tem_terceiro_lugar is 'Se o torneio tem jogo por terceiro lugar na fase eliminatória';
+
+-- ===== 20261118000015_regras_qualificacao.sql =====
+-- =========================================================
+-- Reformulação: Suporte a Regras de Qualificação Flexíveis
+-- =========================================================
+
+-- Enums para tipos de qualificação
+create type public.tipo_qualificacao as enum (
+  'apuramento_direto',      -- Avança diretamente (ex: 1º de cada grupo)
+  'disputa',                -- Disputa num outro formato (ex: 3º/4º lugares)
+  'liga_secundaria',        -- Liga de consolação/prata (ex: 5º-8º vão para liga de prata)
+  'eliminatoria',           -- Vai direto para eliminatória
+  'melhores_terceiros'      -- Melhores 3º classificados
+);
+
+create type public.criterio_seleção_equipas as enum (
+  'posicao',                -- Por posição no grupo (1º, 2º, 3º, etc.)
+  'melhores_terceiros',     -- Melhores 3º classificados
+  'todos_de_posicao',       -- Todos de uma posição específica
+  'manual'                  -- Manual, escolhido pelo admin
+);
+
+-- Tabela para armazenar as regras de qualificação de um torneio
+create table public.regras_qualificacao_torneio (
+  id              uuid primary key default gen_random_uuid(),
+  torneio_id      uuid not null references public.torneios(id) on delete cascade,
+
+  -- Identificação
+  nome            text not null,                    -- ex: "Campeões de Grupo", "Liga de Ouro"
+  descricao       text,                             -- ex: "1º classificado de cada grupo"
+  ordem           smallint not null check (ordem > 0),
+
+  -- Tipo de qualificação
+  tipo            public.tipo_qualificacao not null,
+  criterio        public.criterio_seleção_equipas not null,
+
+  -- Configuração de seleção
+  num_equipas     smallint not null check (num_equipas > 0),
+  posicoes        smallint[] default '{}',          -- ex: [1, 2] para 1º e 2º
+
+  -- Fase/Grupo de destino
+  fase_destino_id uuid references public.fases_torneio(id) on delete set null,
+
+  -- Metadados
+  criado_em       timestamptz not null default now(),
+
+  unique (torneio_id, ordem)
+);
+
+-- Tabela para registar o apuramento de equipas (qual equipa foi apurada por qual regra)
+create table public.apuramentos_torneio (
+  id              uuid primary key default gen_random_uuid(),
+  torneio_id      uuid not null references public.torneios(id) on delete cascade,
+  regra_id        uuid not null references public.regras_qualificacao_torneio(id) on delete cascade,
+  equipa_id       uuid not null references public.equipas_torneio(id) on delete cascade,
+
+  -- Metadados
+  criado_em       timestamptz not null default now(),
+
+  unique (torneio_id, equipa_id, regra_id)
+);
+
+-- Tabela para armazenar confrontos diretos entre equipas (para critério de desempate)
+create table public.confrontos_diretos (
+  id              uuid primary key default gen_random_uuid(),
+  torneio_id      uuid not null references public.torneios(id) on delete cascade,
+  fase_id         uuid not null references public.fases_torneio(id) on delete cascade,
+
+  equipa_1_id     uuid not null references public.equipas_torneio(id) on delete restrict,
+  equipa_2_id     uuid not null references public.equipas_torneio(id) on delete restrict,
+
+  resultado       text,                             -- ex: "1-0", "2-2", null se não jogado
+
+  criado_em       timestamptz not null default now(),
+
+  check (equipa_1_id != equipa_2_id)
+);
+
+-- Campo na tabela de fases para indicar se é uma fase eliminatória bloqueada
+alter table public.fases_torneio
+  add column bloqueada boolean not null default false,
+  add column tipo_jogo text default 'normal' check (tipo_jogo in ('normal', 'penalti', 'disputa_terceiro'));
+
+-- ===== 20261119000020_webhooks.sql =====
+-- Create webhooks table
+create table if not exists public.webhooks (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamp not null default now(),
+  updated_at timestamp not null default now(),
+  created_by uuid not null references auth.users(id) on delete cascade,
+
+  event_type text not null,
+  url text not null,
+  secret text,
+  active boolean default true,
+
+  constraint webhook_url_format check (url ~ '^https?://')
+);
+
+-- Enable RLS
+alter table public.webhooks enable row level security;
+
+-- Create RLS policy for super admins only
+create policy "Only super admins can manage webhooks"
+on public.webhooks
+for all to authenticated
+using (public.is_super_admin()) with check (public.is_super_admin());
+
+-- Create webhook logs table
+create table if not exists public.webhook_logs (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamp not null default now(),
+  webhook_id uuid not null references public.webhooks(id) on delete cascade,
+
+  event_type text not null,
+  event_data jsonb not null,
+  response_status integer,
+  response_body text,
+  error_message text,
+  success boolean,
+
+  constraint webhook_logs_success_check check (success in (true, false))
+);
+
+-- Enable RLS
+alter table public.webhook_logs enable row level security;
+
+-- Create RLS policy for super admins only
+create policy "Only super admins can view webhook logs"
+on public.webhook_logs
+for select to authenticated
+using (public.is_super_admin());
+
+-- Create indexes
+create index webhook_logs_webhook_id_idx on public.webhook_logs(webhook_id);
+create index webhook_logs_event_type_idx on public.webhook_logs(event_type);
+create index webhooks_active_idx on public.webhooks(active) where active = true;
+
+-- ===== 20261120170146_rls_policy_fix.sql =====
+-- Habilitar RLS
+ALTER TABLE public.perfis ENABLE ROW LEVEL SECURITY;
+
+-- Apagar policies antigas
+DROP POLICY IF EXISTS "PERMISSIVE ALL" ON public.perfis;
+DROP POLICY IF EXISTS "ver perfil" ON public.perfis;
+
+-- Criar policy correta
+CREATE POLICY "ver perfil" ON public.perfis
+FOR SELECT TO authenticated
+USING (id::text = auth.uid()::text);
+
+-- ===== 20261121113246_adicionar_admin.sql =====
+-- Atualizar admin Gabriel
+UPDATE public.perfis
+SET
+  papel = 'super_admin',
+  ativo = true
+WHERE id = 'edb7bf11-e952-446e-877b-49e7c21cc582'::uuid;
+
+-- ===== 20261121114341_remover_policy_problematica.sql =====
+-- Remover a policy problemática que bloqueia tudo
+DROP POLICY IF EXISTS "gerir perfis" ON public.perfis;
+
+-- ===== 20261121114442_permitir_super_admin_ler_tudo.sql =====
+-- Permitir que super_admin leia todos os perfis
+CREATE POLICY "super_admin_ler_tudo" ON public.perfis
+FOR SELECT TO authenticated
+USING (
+  papel = 'super_admin'
+  OR (id)::text = (auth.uid())::text
+);
+
+-- ===== 20261121114542_desabilitar_rls.sql =====
+-- Desabilitar RLS na tabela perfis (temp solução enquanto arranjamos o problema)
+ALTER TABLE public.perfis DISABLE ROW LEVEL SECURITY;
+
+-- ===== 20261121120000_corrigir_admin_id.sql =====
+-- Corrigir o ID do admin (a migração anterior tinha o ID errado)
+UPDATE public.perfis
+SET
+  papel = 'super_admin',
+  ativo = true
+WHERE id = 'edb7bff1-e952-446e-877b-49e7c21cc582'::uuid;
+
+-- ===== 20261121121500_fix_perfis_admin_access.sql =====
+-- Fix perfis table: remove broken FK constraint and insert Gabriel Couto admin user
+-- The original FK constraint was pointing to a non-existent or inaccessible users table
+-- We need to allow perfis to be created without that constraint
+
+-- Drop the broken foreign key constraint
+ALTER TABLE public.perfis DROP CONSTRAINT IF EXISTS perfis_id_fkey;
+
+-- Insert Gabriel Couto as super_admin if not already present
+INSERT INTO public.perfis (id, nome, email, papel, ativo)
+VALUES ('edb7bff1-e952-446e-877b-49e7c21cc582'::uuid, 'Gabriel Couto', 'gabrielcoutoassuncao@gmail.com', 'super_admin', true)
+ON CONFLICT (id) DO UPDATE
+SET
+  nome = EXCLUDED.nome,
+  email = EXCLUDED.email,
+  papel = EXCLUDED.papel,
+  ativo = EXCLUDED.ativo;
+
+-- ===== 20261121150000_grant_service_role.sql =====
+-- Grant necessárias ao service_role para operações do servidor
+-- O service_role ignora RLS, por isso é essencial para operações administrativas
+
+grant select on public.escaloes to service_role;
+grant select on public.jogos to service_role;
+grant select on public.torneios to service_role;
+grant select on public.locais to service_role;
+grant select on public.clube_config to service_role;
+grant select on public.perfis to service_role;
+grant select on public.perfis_escaloes to service_role;
+grant select on public.classificacoes to service_role;
+
+-- Tabelas adicionais: só se existirem (marcadores, jornadas, regras_qualificacao e eliminatoria
+-- nunca existiram; sem esta verificação a migração falhava numa instalação do zero).
+do $$
+declare t text;
+begin
+  foreach t in array array['marcadores', 'jornadas', 'regras_qualificacao', 'equipas_torneio', 'eliminatoria', 'adeptos'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('grant select on public.%I to service_role', t);
+    end if;
+  end loop;
+end $$;
+
+-- Permissões de escrita para operações administrativas
+grant insert, update, delete on public.jogos to service_role;
+grant insert, update, delete on public.escaloes to service_role;
+grant insert, update, delete on public.torneios to service_role;
+grant insert, update, delete on public.locais to service_role;
+grant insert, update, delete on public.perfis to service_role;
+
+-- ===== 20261121180000_adicionar_nome_gabriel.sql =====
+-- Garantir que a conta Gabriel tem o nome preenchido
+UPDATE public.perfis
+SET nome = 'Gabriel Couto'
+WHERE id = 'edb7bff1-e952-446e-877b-49e7c21cc582'::uuid AND (nome IS NULL OR nome = '');
+
+-- ===== 20261121190000_permitir_service_role_perfis.sql =====
+-- Permitir ao service_role ler todos os perfis (ignora RLS)
+-- Adicionar policy para service_role
+CREATE POLICY "service_role_lê_tudo" ON public.perfis
+FOR SELECT TO service_role
+USING (true);
+
+-- Garantir que service_role pode atualizar perfis
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.perfis TO service_role;
+
+-- ===== 20261121200000_fix_perfil_ativo.sql =====
+-- Corrigir perfil para ativo = true
+UPDATE public.perfis SET ativo = true WHERE id = 'edb7bf1f-e952-446e-877b-49e7c21cc582';
+
+-- ===== 20261121210000_alinhar_remoto.sql =====
+-- =========================================================
+-- Alinhar a base de dados remota com o projeto + fechar acessos dos torneios
+-- =========================================================
+-- Contexto (21/11/2026): as migrações 20261102000008 a 20261121200000 nunca correram pelo CLI;
+-- parte foi feita à mão no SQL Editor. Esta migração cria só o que falta (é idempotente) e
+-- as anteriores ficam marcadas como aplicadas com `supabase migration repair`.
+
+-- ---------------------------------------------------------
+-- 1. Torneios: RLS ligado, leitura pública, escrita só para staff ativo
+-- ---------------------------------------------------------
+-- Antes: RLS desligado; regras_qualificacao_torneio e apuramentos_torneio aceitavam
+-- insert/update/delete de "anon" (qualquer visitante) e as outras tabelas de qualquer
+-- utilizador com sessão (incluindo contas de adepto).
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'torneios', 'criterios_torneio', 'fases_torneio', 'equipas_torneio', 'jogos_torneio',
+    'regras_qualificacao_torneio', 'apuramentos_torneio'
+  ] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "leitura publica" on public.%I', t);
+    execute format('drop policy if exists "staff gere" on public.%I', t);
+    execute format('create policy "leitura publica" on public.%I for select using (true)', t);
+    execute format(
+      'create policy "staff gere" on public.%I for all to authenticated
+         using (public.is_admin_ativo()) with check (public.is_admin_ativo())', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select on public.%I to anon', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+  end loop;
+end;
+$$;
+
+-- ---------------------------------------------------------
+-- 2. Partes em falta da 20261118000015_regras_qualificacao
+-- ---------------------------------------------------------
+alter table public.fases_torneio
+  add column if not exists bloqueada boolean not null default false,
+  add column if not exists tipo_jogo text default 'normal';
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'fases_torneio_tipo_jogo_check') then
+    alter table public.fases_torneio
+      add constraint fases_torneio_tipo_jogo_check check (tipo_jogo in ('normal', 'penalti', 'disputa_terceiro'));
+  end if;
+end;
+$$;
+
+create table if not exists public.confrontos_diretos (
+  id           uuid primary key default gen_random_uuid(),
+  torneio_id   uuid not null references public.torneios(id) on delete cascade,
+  fase_id      uuid not null references public.fases_torneio(id) on delete cascade,
+  equipa_1_id  uuid not null references public.equipas_torneio(id) on delete restrict,
+  equipa_2_id  uuid not null references public.equipas_torneio(id) on delete restrict,
+  resultado    text,
+  criado_em    timestamptz not null default now(),
+  check (equipa_1_id <> equipa_2_id)
+);
+alter table public.confrontos_diretos enable row level security;
+drop policy if exists "leitura publica" on public.confrontos_diretos;
+drop policy if exists "staff gere" on public.confrontos_diretos;
+create policy "leitura publica" on public.confrontos_diretos for select using (true);
+create policy "staff gere" on public.confrontos_diretos for all to authenticated
+  using (public.is_admin_ativo()) with check (public.is_admin_ativo());
+revoke all on public.confrontos_diretos from anon, authenticated;
+grant select on public.confrontos_diretos to anon;
+grant select, insert, update, delete on public.confrontos_diretos to authenticated;
+
+-- ---------------------------------------------------------
+-- 3. Webhooks (20261119000020, com as policies corrigidas: perfis tem id/papel, não user_id/role)
+-- ---------------------------------------------------------
+create table if not exists public.webhooks (
+  id          uuid primary key default gen_random_uuid(),
+  created_at  timestamp not null default now(),
+  updated_at  timestamp not null default now(),
+  created_by  uuid not null references auth.users(id) on delete cascade,
+  event_type  text not null,
+  url         text not null,
+  secret      text,
+  active      boolean default true,
+  constraint webhook_url_format check (url ~ '^https?://')
+);
+alter table public.webhooks enable row level security;
+drop policy if exists "Only super admins can manage webhooks" on public.webhooks;
+create policy "Only super admins can manage webhooks" on public.webhooks for all to authenticated
+  using (public.is_super_admin()) with check (public.is_super_admin());
+
+create table if not exists public.webhook_logs (
+  id               uuid primary key default gen_random_uuid(),
+  created_at       timestamp not null default now(),
+  webhook_id       uuid not null references public.webhooks(id) on delete cascade,
+  event_type       text not null,
+  event_data       jsonb not null,
+  response_status  integer,
+  response_body    text,
+  error_message    text,
+  success          boolean
+);
+alter table public.webhook_logs enable row level security;
+drop policy if exists "Only super admins can view webhook logs" on public.webhook_logs;
+create policy "Only super admins can view webhook logs" on public.webhook_logs for select to authenticated
+  using (public.is_super_admin());
+
+create index if not exists webhook_logs_webhook_id_idx on public.webhook_logs (webhook_id);
+create index if not exists webhook_logs_event_type_idx on public.webhook_logs (event_type);
+create index if not exists webhooks_active_idx on public.webhooks (active) where active = true;
+
+revoke all on public.webhooks, public.webhook_logs from anon, authenticated;
+grant select, insert, update, delete on public.webhooks to authenticated;
+grant select on public.webhook_logs to authenticated;
+
+-- ---------------------------------------------------------
+-- 4. Auditoria e limite de tentativas (estavam em migrations/, fora do Supabase)
+-- ---------------------------------------------------------
+-- Só o servidor (service_role) escreve; o super-admin pode ler a auditoria.
+create table if not exists public.audit_logs (
+  id             bigserial primary key,
+  user_id        uuid references auth.users(id) on delete set null,
+  action         text not null,
+  resource_type  text,
+  resource_id    text,
+  details        jsonb,
+  ip_address     text,
+  user_agent     text,
+  status         text not null check (status in ('success', 'failure')),
+  error_message  text,
+  created_at     timestamptz default now()
+);
+create index if not exists idx_audit_logs_user_id on public.audit_logs (user_id);
+create index if not exists idx_audit_logs_action on public.audit_logs (action);
+create index if not exists idx_audit_logs_created_at on public.audit_logs (created_at desc);
+create index if not exists idx_audit_logs_resource on public.audit_logs (resource_type, resource_id);
+alter table public.audit_logs enable row level security;
+drop policy if exists "Audit logs readable by admins only" on public.audit_logs;
+create policy "Audit logs readable by admins only" on public.audit_logs for select to authenticated
+  using (public.is_super_admin());
+revoke all on public.audit_logs from anon, authenticated;
+grant select on public.audit_logs to authenticated;
+
+create table if not exists public.rate_limits (
+  key         text primary key,
+  attempts    integer not null default 1,
+  reset_at    timestamptz not null,
+  created_at  timestamptz default now(),
+  updated_at  timestamptz default now()
+);
+create index if not exists idx_rate_limits_reset_at on public.rate_limits (reset_at);
+alter table public.rate_limits enable row level security;
+revoke all on public.rate_limits from anon, authenticated;
+
+create or replace function public.cleanup_old_audit_logs() returns void
+language sql security definer set search_path = '' as $$
+  delete from public.audit_logs where created_at < now() - interval '90 days';
+$$;
+create or replace function public.cleanup_expired_rate_limits() returns void
+language sql security definer set search_path = '' as $$
+  delete from public.rate_limits where reset_at < now();
+$$;
+revoke execute on function public.cleanup_old_audit_logs() from public, anon, authenticated;
+revoke execute on function public.cleanup_expired_rate_limits() from public, anon, authenticated;
+
+-- ---------------------------------------------------------
+-- 5. service_role: permissões normais do Supabase (só o servidor tem esta chave)
+-- ---------------------------------------------------------
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+
+-- ===== 20261121220000_limpeza_automatica.sql =====
+-- =========================================================
+-- RGPD: prazos de conservação cumpridos automaticamente
+-- =========================================================
+-- As funções de limpeza já existiam (20261121210000) mas nada as corria.
+-- pg_cron corre-as todas as noites (hora do servidor, UTC):
+--   - audit_logs: apaga registos com mais de 90 dias (prazo da política de privacidade);
+--   - rate_limits: apaga contadores de tentativas de login já expirados.
+
+create extension if not exists pg_cron;
+
+do $$
+begin
+  if exists (select 1 from cron.job where jobname = 'limpar-auditoria-90-dias') then
+    perform cron.unschedule('limpar-auditoria-90-dias');
+  end if;
+  if exists (select 1 from cron.job where jobname = 'limpar-tentativas-login') then
+    perform cron.unschedule('limpar-tentativas-login');
+  end if;
+end;
+$$;
+
+select cron.schedule('limpar-auditoria-90-dias', '15 3 * * *', 'select public.cleanup_old_audit_logs()');
+select cron.schedule('limpar-tentativas-login', '20 3 * * *', 'select public.cleanup_expired_rate_limits()');
+
+-- ===== 20261121230000_repor_policies_perfis.sql =====
+-- =========================================================
+-- Repor as regras de acesso originais de public.perfis (20261028000002_rls.sql)
+-- =========================================================
+-- Em 21/11/2026, ao tentar resolver o "SEM ACESSO", foram apagadas à mão as policies do super-admin
+-- ("gerir perfis" e o "ver perfil" com is_super_admin()). A causa real era outra (chave errada no env.ts).
+-- Sem estas regras o super-admin só via o próprio perfil: a lista de Utilizadores ficava vazia
+-- e não era possível editar o staff.
+-- is_super_admin() é security definer, por isso não há recursão nas policies.
+
+drop policy if exists "ver perfil" on public.perfis;
+drop policy if exists "gerir perfis" on public.perfis;
+drop policy if exists "super_admin_ler_tudo" on public.perfis;
+
+create policy "ver perfil" on public.perfis for select to authenticated
+  using (id = auth.uid() or public.is_super_admin());
+create policy "gerir perfis" on public.perfis for all to authenticated
+  using (public.is_super_admin()) with check (public.is_super_admin());
+
+-- A migração 20261121114542 desligou o RLS em perfis; no remoto foi religado à mão. Religar aqui
+-- para uma instalação do zero ficar igual ao remoto.
+alter table public.perfis enable row level security;
+
 -- ===== Registo das migrações (para a CLI do Supabase saber o que já está aplicado) =====
 create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
@@ -566,4 +1220,23 @@ insert into supabase_migrations.schema_migrations (version, name, statements) va
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261102000009', 'restringir_funcoes', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261102000010', 'adeptos', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261110000011', 'apagar_conta_adepto', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261118000012', 'remover_escaloes', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261118000013', 'torneios', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261118000014', 'adicionar_eliminatoria', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261118000015', 'regras_qualificacao', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261119000020', 'webhooks', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261120170146', 'rls_policy_fix', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121113246', 'adicionar_admin', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121114341', 'remover_policy_problematica', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121114442', 'permitir_super_admin_ler_tudo', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121114542', 'desabilitar_rls', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121120000', 'corrigir_admin_id', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121121500', 'fix_perfis_admin_access', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121150000', 'grant_service_role', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121180000', 'adicionar_nome_gabriel', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121190000', 'permitir_service_role_perfis', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121200000', 'fix_perfil_ativo', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121210000', 'alinhar_remoto', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121220000', 'limpeza_automatica', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121230000', 'repor_policies_perfis', '{}') on conflict (version) do nothing;
 notify pgrst, 'reload schema';

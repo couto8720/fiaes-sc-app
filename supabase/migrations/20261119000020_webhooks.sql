@@ -19,13 +19,8 @@ alter table public.webhooks enable row level security;
 -- Create RLS policy for super admins only
 create policy "Only super admins can manage webhooks"
 on public.webhooks
-for all
-using (
-  exists (
-    select 1 from public.perfis
-    where user_id = auth.uid() and role = 'super_admin'
-  )
-);
+for all to authenticated
+using (public.is_super_admin()) with check (public.is_super_admin());
 
 -- Create webhook logs table
 create table if not exists public.webhook_logs (
@@ -49,13 +44,8 @@ alter table public.webhook_logs enable row level security;
 -- Create RLS policy for super admins only
 create policy "Only super admins can view webhook logs"
 on public.webhook_logs
-for select
-using (
-  exists (
-    select 1 from public.perfis
-    where user_id = auth.uid() and role = 'super_admin'
-  )
-);
+for select to authenticated
+using (public.is_super_admin());
 
 -- Create indexes
 create index webhook_logs_webhook_id_idx on public.webhook_logs(webhook_id);

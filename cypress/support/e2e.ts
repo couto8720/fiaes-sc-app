@@ -16,6 +16,7 @@ Cypress.Commands.add("visitTournament", (tournamentId: string) => {
 });
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace -- é assim que o Cypress acrescenta comandos aos tipos
   namespace Cypress {
     interface Chainable {
       login(email: string, password: string): Chainable<void>;

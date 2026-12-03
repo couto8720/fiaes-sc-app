@@ -32,9 +32,9 @@ async function ConteudoClassificacao() {
         <h3 className="font-semibold mb-3">📋 Instruções</h3>
         <ol className="text-sm text-suave space-y-2 ml-4 list-decimal">
           <li>Selecione o escalão</li>
-          <li>Clique em "Nova Linha" para adicionar uma equipa</li>
+          <li>Clique em “Nova Linha” para adicionar uma equipa</li>
           <li>Preencha os dados da equipa (posição, nome, jogos, vitórias, etc.)</li>
-          <li>Clique "Salvar Classificação" para guardar tudo</li>
+          <li>Clique “Salvar Classificação” para guardar tudo</li>
         </ol>
       </div>
     </div>

@@ -63,7 +63,7 @@ async function ConteudoZeroZero() {
         <ol className="text-sm text-suave space-y-2 ml-4 list-decimal">
           <li>Selecione o escalão do clube que deseja importar dados</li>
           <li>Escolha o tipo de importação (Próximos Jogos, Classificação, Resultados)</li>
-          <li>Clique em "Importar" para buscar os dados do ZeroZero</li>
+          <li>Clique em “Importar” para buscar os dados do ZeroZero</li>
           <li>Revise e confirme os dados antes de salvar</li>
           <li>Os dados serão sincronizados com a base de dados local</li>
         </ol>
