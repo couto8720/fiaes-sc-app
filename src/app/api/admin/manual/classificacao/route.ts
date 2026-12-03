@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
 import { exigirSessao } from "@/lib/sessao";
-import { randomUUID } from "crypto";
 
 interface LinhaClassificacao {
   posicao: number;
@@ -16,7 +15,7 @@ interface LinhaClassificacao {
 
 export async function POST(request: Request) {
   try {
-    const sessao = await exigirSessao();
+    await exigirSessao();
     const supabase = await createClient();
 
     const { escalaoId, linhas } = await request.json() as {

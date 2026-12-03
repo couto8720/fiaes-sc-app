@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export function BotaoApagarTorneio({ torneioId }: { torneioId: string }) {
+  const router = useRouter();
   const [confirmacao, setConfirmacao] = useState(false);
   const [apagando, setApagando] = useState(false);
 
@@ -11,7 +13,8 @@ export function BotaoApagarTorneio({ torneioId }: { torneioId: string }) {
     try {
       const res = await fetch(`/api/torneios/${torneioId}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Erro ao apagar torneio");
-      window.location.href = "/admin/torneios";
+      router.push("/admin/torneios");
+      router.refresh();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Erro desconhecido");
       setApagando(false);

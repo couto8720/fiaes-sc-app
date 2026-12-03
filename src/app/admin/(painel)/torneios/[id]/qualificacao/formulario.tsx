@@ -1,5 +1,5 @@
 "use client";
-import type { RegraQualificacao, FaseTorneio } from "@/lib/supabase/database.types";
+import type { RegraQualificacao } from "@/lib/supabase/database.types";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,11 +21,9 @@ interface Regra {
 export function FormularioQualificacao({
   torneioId,
   regrasAtuais,
-  fases,
 }: {
   torneioId: string;
   regrasAtuais: RegraQualificacao[];
-  fases: FaseTorneio[];
 }) {
   const router = useRouter();
   const [carregando, setCarregando] = useState(false);
@@ -252,7 +250,7 @@ export function FormularioQualificacao({
           Cancelar
         </button>
         <div className="flex-1">
-          <BotaoSubmeter disabled={regras.length === 0}>Guardar Regras</BotaoSubmeter>
+          <BotaoSubmeter disabled={carregando || regras.length === 0}>Guardar Regras</BotaoSubmeter>
         </div>
       </div>
     </form>

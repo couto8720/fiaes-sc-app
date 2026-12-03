@@ -62,7 +62,7 @@ export async function entrar(_: EstadoFormulario, fd: FormData): Promise<EstadoF
 // de verificação nunca foram escritas. Estas ações respondem isso mesmo em vez de rebentarem.
 const SEM_2FA = "A autenticação de dois fatores ainda não está disponível. Entra só com email e palavra-passe.";
 
-export async function verificarDoisFatores(_: EstadoFormulario, _fd: FormData): Promise<EstadoFormulario> {
+export async function verificarDoisFatores(): Promise<EstadoFormulario> {
   return { erro: SEM_2FA };
 }
 
@@ -136,6 +136,6 @@ export async function definirPalavraPasse(_: EstadoFormulario, fd: FormData): Pr
   redirect(perfil ? "/admin" : "/conta");
 }
 
-export async function recuperar2FA(_: EstadoFormulario, _fd: FormData): Promise<EstadoFormulario> {
+export async function recuperar2FA(): Promise<EstadoFormulario> {
   return { erro: SEM_2FA };
 }

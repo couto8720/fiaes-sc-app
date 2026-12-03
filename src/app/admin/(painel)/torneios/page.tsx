@@ -15,7 +15,7 @@ export default function PaginaTorneios() {
 }
 
 async function ConteudoTorneios() {
-  const sessao = await exigirSessao();
+  await exigirSessao();
   const supabase = await createClient();
 
   const { data: torneios } = await supabase

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { agora, obterConfig, obterEscaloes, obterJogos } from "@/lib/dados";
+import { agora, obterConfig, obterJogos } from "@/lib/dados";
 import { CartaoJogo } from "@/components/CartaoJogo";
 
 export const metadata: Metadata = {
@@ -19,9 +19,8 @@ export default function PaginaResultados() {
 
 async function ConteudoResultados() {
   const t = await agora();
-  const [config, escaloes, jogos] = await Promise.all([
+  const [config, jogos] = await Promise.all([
     obterConfig(),
-    obterEscaloes(),
     obterJogos({ ate: new Date(t + 7 * 86_400_000) }),
   ]);
 

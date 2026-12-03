@@ -1,5 +1,5 @@
 "use client";
-import type { Torneio, RegraQualificacao } from "@/lib/supabase/database.types";
+import type { Torneio } from "@/lib/supabase/database.types";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,7 +7,7 @@ import { Campo, BotaoSubmeter } from "@/components/admin/ui";
 
 type FormatoTorneio = "grupos" | "eliminatoria" | "grupos_eliminatoria" | "suico";
 
-export function FormularioEditarTorneio({ torneio, regrasQualificacao }: { torneio: Torneio; regrasQualificacao?: RegraQualificacao[] }) {
+export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
   const router = useRouter();
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
@@ -252,7 +252,7 @@ export function FormularioEditarTorneio({ torneio, regrasQualificacao }: { torne
           Cancelar
         </button>
         <div className="flex-1">
-          <BotaoSubmeter>Guardar Alterações</BotaoSubmeter>
+          <BotaoSubmeter disabled={carregando}>Guardar Alterações</BotaoSubmeter>
         </div>
       </div>
     </form>

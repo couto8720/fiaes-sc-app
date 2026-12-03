@@ -11,7 +11,7 @@ export const instant = false;
 
 export default async function PaginaDetalhesTorneio({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const sessao = await exigirSessao();
+  await exigirSessao();
   const supabase = await createClient();
 
   const { data: torneio } = await supabase
@@ -150,7 +150,6 @@ export default async function PaginaDetalhesTorneio({ params }: { params: Promis
         jogos={(jogos || [])}
         fases={(fases || [])}
         mapEquipas={mapEquipas}
-        locais={(locais || [])}
         mapLocais={mapLocais}
       />
     </div>

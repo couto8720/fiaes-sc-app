@@ -3,7 +3,7 @@ import { exigirSessao } from "@/lib/sessao";
 
 export async function POST(request: Request) {
   try {
-    const sessao = await exigirSessao();
+    await exigirSessao();
     const supabase = await createClient();
 
     const { escalaoId, adversario, golosClube, golosAdversario } = await request.json();

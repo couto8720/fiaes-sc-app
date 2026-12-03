@@ -1,12 +1,6 @@
 // Só o servidor (service_role) lê e escreve em rate_limits: o RLS fecha a tabela a anon e authenticated.
 import { createAdminClient } from "@/lib/supabase/admin";
 
-interface RateLimitRecord {
-  key: string;
-  attempts: number;
-  reset_at: string;
-}
-
 export interface RateLimitConfig {
   window: number; // milliseconds
   max: number; // max attempts

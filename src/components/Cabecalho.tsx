@@ -17,6 +17,8 @@ export function CabecalhoProvisorio() {
           <BotaoMenuSite />
         </Suspense>
         <Link href="/" className="flex min-w-0 items-center gap-3">
+          {/* Símbolo pequeno, às vezes num URL externo (definições do clube): <img> simples chega. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={SIMBOLO_LOCAL} alt="Símbolo do Fiães SC" width={36} height={43} className="h-11 w-auto object-contain drop-shadow" />
           <span className="truncate pt-1 font-display text-2xl leading-none font-semibold uppercase tracking-wide">Fiães SC</span>
         </Link>
@@ -55,6 +57,7 @@ export async function Cabecalho() {
             <BotaoMenuSite />
           </Suspense>
           <Link href="/" className="flex min-w-0 items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={simboloSrc(config)} alt={`Símbolo do ${config.nome_curto}`} width={36} height={43} className="h-11 w-auto object-contain drop-shadow" />
             <span className="truncate pt-1 font-display text-2xl leading-none font-semibold uppercase tracking-wide">{config.nome_curto}</span>
           </Link>

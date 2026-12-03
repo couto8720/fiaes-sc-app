@@ -61,7 +61,6 @@ export default async function PaginaVisualizarQualificacao({ params }: { params:
 
       <VisualizadorQualificacao
         torneioId={id}
-        torneio={torneio}
         fases={(fases || [])}
         equipas={(equipas || [])}
         jogos={(jogos || [])}

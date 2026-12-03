@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { exigirSessao } from "@/lib/sessao";
 
-export async function POST(request: Request) {
+export async function POST() {
   try {
     const sessao = await exigirSessao();
 

@@ -10,7 +10,7 @@ export const instant = false;
 
 export default async function PaginaQualificacao({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const sessao = await exigirSessao();
+  await exigirSessao();
   const supabase = await createClient();
 
   const { data: torneio } = await supabase
@@ -29,11 +29,6 @@ export default async function PaginaQualificacao({ params }: { params: Promise<{
     .eq("torneio_id", id)
     .order("ordem");
 
-  const { data: fases } = await supabase
-    .from("fases_torneio")
-    .select("*")
-    .eq("torneio_id", id);
-
   return (
     <div className="max-w-4xl">
       <Link href={`/admin/torneios/${torneio.id}/editar`} className="mb-4 inline-flex items-center text-clube">
@@ -43,7 +38,7 @@ export default async function PaginaQualificacao({ params }: { params: Promise<{
       <h1 className="mb-2 text-3xl font-black tracking-tight">Regras de Qualificação</h1>
       <p className="mb-6 text-suave">Configure como as equipas avançam dos grupos para as próximas fases</p>
 
-      <FormularioQualificacao torneioId={id} regrasAtuais={regras || []} fases={(fases || [])} />
+      <FormularioQualificacao torneioId={id} regrasAtuais={regras || []} />
     </div>
   );
 }
