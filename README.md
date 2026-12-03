@@ -30,7 +30,7 @@ Stack: Next.js 16 (App Router) + Supabase (Postgres, Auth, Realtime) + Tailwind.
 ## Base de dados no Supabase (projeto `fiaes-sc`, Frankfurt)
 
 - **Instalação:** a rede onde a app foi montada bloqueia a porta 5432 da CLI do Supabase, por isso as migrações foram aplicadas no **SQL Editor** com `supabase/instalar/instalar-tudo.sql` (todas as migrações juntas, que também as regista como aplicadas; gera-se com `npm run db:instalar`). Teste: `tests/instalar.test.mjs`.
-- **Super-admin:** a conta do responsável do projeto (o email não fica aqui porque o repositório é público). Se perder o acesso: `node --env-file=.env.local scripts/reativar-admin.mjs <email>`.
+- **Super-admin:** a conta do responsável do projeto (o email não fica aqui porque o repositório é público). Se perder o acesso: `node --env-file=.env.local scripts/reativar-admin.mjs <email>`. Para definir a palavra-passe de uma conta de staff sem passar pelo email: `node --env-file=.env.local scripts/definir-palavra-passe.mjs <email>` (pede a palavra-passe no terminal, como `*`).
 
 ## Servidor (Netlify)
 
