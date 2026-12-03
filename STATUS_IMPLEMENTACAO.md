@@ -247,22 +247,13 @@ CONFORMIDADE GERAL:                              100%
 [✓] Pronto para v0.2.0 (Conformidade 100% + Segurança Avançada)
 ```
 
-### ✅ 11. OAUTH (SOCIAL LOGIN)
-**Status:** ✅ **IMPLEMENTADO**  
-**Prioridade:** 🟡 **MÉDIA**  
+### ❌ 11. OAUTH (SOCIAL LOGIN)
+**Status:** ❌ **RETIRADO** (3/12/2026)
 
-**Implementado:**
-- ✅ Google OAuth login
-- ✅ Microsoft/Azure OAuth login
-- ✅ Integrado na página de login
-- ✅ Documentação de setup (OAUTH_SETUP.md)
-- ✅ Client-side OAuth buttons
-- ✅ Automatic user creation on first login
-
-**Ficheiros:**
-- `src/lib/oauth.ts` - OAuth utilities
-- `src/components/admin/BotoesOAuth.tsx` - OAuth buttons
-- `OAUTH_SETUP.md` - Setup guide for admins
+Os botões "Entrar com Google/Microsoft" foram retirados: os fornecedores nunca foram ativados no
+Supabase e os botões só davam erro. O login é só com email e palavra-passe.
+Para voltar a ter: ativar o fornecedor no Supabase (Authentication → Providers) e recuperar
+`src/components/admin/BotoesOAuth.tsx` do histórico do git (a Microsoft chama-se "azure" no Supabase).
 
 ---
 
