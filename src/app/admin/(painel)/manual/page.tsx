@@ -92,8 +92,8 @@ async function ConteudoPainel() {
       <div className="rounded-xl border border-borda bg-azul/5 p-6">
         <h2 className="font-semibold mb-3">📌 Dicas de Uso</h2>
         <ul className="text-sm text-suave space-y-2">
-          <li>✓ Use "Adicionar Jogo" para agendar novos jogos</li>
-          <li>✓ Registre resultados em "Resultado do Jogo"</li>
+          <li>✓ Use “Adicionar Jogo” para agendar novos jogos</li>
+          <li>✓ Registre resultados em “Resultado do Jogo”</li>
           <li>✓ Mantenha a classificação atualizada após cada jornada</li>
           <li>✓ Adicione locais/estádios antes de agendar jogos</li>
           <li>✓ Todos os dados são salvos automaticamente no Supabase</li>
