@@ -34,7 +34,7 @@ Stack: Next.js 16 (App Router) + Supabase (Postgres, Auth, Realtime) + Tailwind.
 
 ## Servidor (Netlify)
 
-1. O site está no Netlify, ligado a este repositório do GitHub (configuração em `netlify.toml`).
+1. O site está no Netlify (site `fiaes-sc`, em **https://fiaes-sc.netlify.app**), ligado a este repositório do GitHub (configuração em `netlify.toml`).
 2. Em *Site configuration → Environment variables*, criar as variáveis do `.env.example`:
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`;
    - `SUPABASE_SECRET_KEY` (só servidor);
