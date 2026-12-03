@@ -14,7 +14,6 @@ const LIVRES = [
   "/admin/definir-palavra-passe",
   "/admin/sem-acesso",
   "/auth/",
-  "/api/manter-ativo",
   "/api/health",
   "/manifest.webmanifest",
   "/sw.js",
