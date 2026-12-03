@@ -35,7 +35,7 @@
 - ✅ HSTS header: 1 ano (31536000 segundos)
 - ✅ includeSubDomains: sim
 - ✅ preload: ativado
-- ✅ Vercel força HTTPS automaticamente
+- ✅ Netlify força HTTPS automaticamente
 - ✅ Ambiente de desenvolvimento permite HTTP
 
 **Arquivo:**

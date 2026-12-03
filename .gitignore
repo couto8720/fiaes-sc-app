@@ -34,8 +34,6 @@ yarn-error.log*
 .env*
 !.env.example
 
-# vercel
-.vercel
 
 # supabase (ligação local da CLI) e definições locais do Claude
 supabase/.temp
@@ -45,7 +43,6 @@ supabase/.temp
 *.tsbuildinfo
 next-env.d.ts
 
-.vercel
 
 # build local do Netlify (pode conter .env.local com chaves)
 .netlify/

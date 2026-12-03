@@ -14,7 +14,6 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Ficheiros gerados ou de ferramentas, que não são código da app:
     ".netlify/**",
-    ".vercel/**",
     "coverage/**",
     "cypress/videos/**",
     "cypress/screenshots/**",

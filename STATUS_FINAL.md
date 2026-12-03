@@ -125,10 +125,8 @@ Aplicação Fiães SC completamente implementada com:
 
 **Files:**
 - `.github/workflows/test-and-build.yml` - CI/CD workflow
-- `CI_CD_SETUP.md` - Setup documentation
 
 ### 9. **Deployment** ✅
-- [x] Vercel deployment guide
 - [x] AWS Amplify setup
 - [x] Docker container support
 - [x] Environment configuration
@@ -136,7 +134,6 @@ Aplicação Fiães SC completamente implementada com:
 - [x] Health check endpoint
 
 **Files:**
-- `DEPLOYMENT.md` - Comprehensive deployment guide
 - `src/app/api/health/route.ts` - Health check endpoint
 
 ---
@@ -215,7 +212,7 @@ npm run db:migrations
 # - Setup Email: SendGrid integration
 
 # 4. GitHub Actions (optional)
-# - Set VERCEL_TOKEN and VERCEL_PROJECT_ID in GitHub Secrets
+# - Nada a configurar: o Netlify instala sozinho a cada push para o main
 ```
 
 ---
@@ -224,10 +221,9 @@ npm run db:migrations
 
 | Document | Purpose |
 |----------|---------|
-| [DEPLOYMENT.md](./DEPLOYMENT.md) | Production deployment guide |
+| [README.md](./README.md) (secção "Servidor (Netlify)") | Instalação no servidor |
 | [BACKUP_VERIFICATION.md](./BACKUP_VERIFICATION.md) | Backup procedures |
 | [OAUTH_SETUP.md](./OAUTH_SETUP.md) | OAuth configuration |
-| [CI_CD_SETUP.md](./CI_CD_SETUP.md) | CI/CD pipeline setup |
 | [STATUS_IMPLEMENTACAO.md](./STATUS_IMPLEMENTACAO.md) | Detailed implementation status |
 
 ---
@@ -239,7 +235,7 @@ npm run db:migrations
 - **Auth:** Supabase Auth + Custom Sessions
 - **Encryption:** Node.js crypto (AES-256-GCM)
 - **Email:** SendGrid + Supabase Functions
-- **Deployment:** Vercel, AWS Amplify, Docker
+- **Deployment:** Netlify
 - **CI/CD:** GitHub Actions
 - **Monitoring:** Health checks, Audit logs, Sentry
 

@@ -12,7 +12,7 @@
 | "Fim de semana" no gerador | Sábado e domingo da semana atual (ou da anterior, se for segunda a quarta). O admin pode mudar o intervalo de datas. |
 | Dados pessoais | O MVP não guarda nomes de atletas (muitos são menores; evita trabalho de RGPD). Só equipas, jogos e resultados. |
 | Estados extra | Além dos 5 pedidos, **Adiado** e **Cancelado**, que acontecem com frequência no futebol de formação. |
-| Orçamento | Escalões gratuitos (Supabase Free + Vercel) mais um domínio (~10–15 €/ano). |
+| Orçamento | Escalões gratuitos (Supabase Free + Netlify) mais um domínio (~10–15 €/ano). |
 
 ---
 
@@ -36,7 +36,7 @@ A maior parte do tráfego vai chegar por links partilhados, por isso a PWA ganha
 |---|---|---|
 | Frontend | **Next.js (App Router) + TypeScript + Tailwind CSS** | SSR rápido e bom para SEO e pré-visualizações de links; o mesmo projeto serve o público e o admin |
 | Base de dados, autenticação e tempo real | **Supabase** (Postgres + Auth + Realtime + Storage) | Ver comparação abaixo |
-| Alojamento | **Vercel** (ou Netlify) | Deploy a cada `git push`, HTTPS e domínio próprio |
+| Alojamento | **Netlify** | Deploy a cada `git push`, HTTPS e domínio próprio |
 | Imagem do post | **`next/og` (Satori)** numa *route handler* | PNG 1080×1350 gerado no servidor, com fontes e cores sempre iguais |
 | PWA | `manifest.webmanifest` + service worker simples (ex.: Serwist) | Instalação e cache do "shell" da app |
 
@@ -51,7 +51,7 @@ A maior parte do tráfego vai chegar por links partilhados, por isso a PWA ganha
 | Custo | Free: 500 MB de BD, 50k utilizadores ativos/mês, 200 ligações em tempo real simultâneas | Free generoso, mas cobra por leitura |
 | Saída | É Postgres standard, exportável | Dependência forte do fornecedor |
 
-**Atenção:** no plano gratuito o projeto Supabase é **pausado ao fim de 7 dias sem atividade**, o que pode acontecer na pausa de verão. Há duas soluções: um *cron* semanal (GitHub Actions ou Vercel Cron) que faz um pedido à API, ou o plano Pro (25 USD/mês) quando a app tiver uso real.
+**Atenção:** no plano gratuito o projeto Supabase é **pausado ao fim de 7 dias sem atividade**, o que pode acontecer na pausa de verão. Há duas soluções: uma função agendada do Netlify que faz uma leitura de 3 em 3 dias (`netlify/functions/manter-ativo.mjs`), ou o plano Pro (25 USD/mês) quando a app tiver uso real.
 
 **200 ligações em tempo real:** chega para um clube. Se num sábado houver mais do que isso, o cliente cai para *polling* de 30 s (ver §1.3).
 
@@ -340,8 +340,8 @@ Estimativa para uma pessoa a tempo parcial (~10 h/semana): **6–8 semanas**.
 
 | # | Fase | Tarefas | Resultado |
 |---|---|---|---|
-| 0 | Preparação (½ semana) | Confirmar com a direção: lista de escalões, competições, campos/pavilhões, quem são os admins, logo e cores. Criar contas: GitHub, Supabase (região UE, Frankfurt), Vercel. Comprar o domínio. | Decisões fechadas |
-| 1 | Base do projeto (½ semana) | `npx create-next-app` (TS, Tailwind, App Router), ESLint/Prettier, `@supabase/ssr`, ligação ao repositório e deploy automático na Vercel. | "Hello world" online |
+| 0 | Preparação (½ semana) | Confirmar com a direção: lista de escalões, competições, campos/pavilhões, quem são os admins, logo e cores. Criar contas: GitHub, Supabase (região UE, Frankfurt), Netlify. Comprar o domínio. | Decisões fechadas |
+| 1 | Base do projeto (½ semana) | `npx create-next-app` (TS, Tailwind, App Router), ESLint/Prettier, `@supabase/ssr`, ligação ao repositório e deploy automático no Netlify. | "Hello world" online |
 | 2 | Base de dados (1 semana) | Migrações SQL (§2) com a Supabase CLI, triggers, RLS, *seed* com dados de teste, tipos TS gerados (`supabase gen types`). Testes de RLS com dois perfis. | Esquema seguro e versionado |
 | 3 | Área pública (1–1,5 semanas) | Início, Calendário, Resultados, página do escalão com separadores, página do jogo, filtro por escalão, links para o Maps, Open Graph. | Público consegue consultar tudo |
 | 4 | Autenticação e CRUD (1–1,5 semanas) | Login, *middleware*, perfis, convites, CRUD de jogos, locais e escalões, gestão de utilizadores e atribuição de escalões. | Staff gere o calendário |

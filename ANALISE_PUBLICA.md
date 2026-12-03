@@ -138,7 +138,7 @@
 ### 🔒 Implementado (Bem)
 - ✅ Autenticação com Supabase (session-based)
 - ✅ SQL via ORM (Supabase/PostgreSQL) - sem SQL injection
-- ✅ HTTPS em produção (Vercel/Deploy)
+- ✅ HTTPS em produção (Netlify)
 - ✅ Variáveis de ambiente para secrets (não hardcoded)
 - ✅ Next.js Server Components (segurança nativa)
 
@@ -185,7 +185,7 @@
 ### 📈 Recomendações
 
 1. **Monitoramento** - Implementar Sentry/LogRocket
-2. **Analytics** - Adicionar Vercel Analytics
+2. **Analytics** - Adicionar Netlify Analytics
 3. **Caching** - Implementar caching HTTP adequado
 4. **Database Indexes** - Verificar índices em campos frequentes
 

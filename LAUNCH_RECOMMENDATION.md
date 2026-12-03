@@ -171,8 +171,8 @@ Verificar RLS:
 #### 4. **Deployment** ⚠️
 ```
 Escolher plataforma e configurar:
-[ ] Vercel (Recomendado)
-    - Adicionar secrets ao Vercel
+[x] Netlify (escolhido)
+    - Variáveis de ambiente no Netlify
     - Configure domains
     
 [ ] AWS Amplify
@@ -285,7 +285,7 @@ SEGURANÇA:
 ⚠️ REQUER: Setup em produção
 
 DEPLOYMENT:
-⚠️ Escolher plataforma (Vercel/AWS/Docker)
+⚠️ Plataforma: Netlify
 ⚠️ Configurar variáveis de ambiente
 ⚠️ Executar migrations
 ⚠️ Setup Supabase OAuth
@@ -297,7 +297,7 @@ DEPLOYMENT:
 ## 🎯 TIMELINE RECOMENDADO
 
 ### **Semana 1:**
-- [ ] Setup infrastructure (Vercel/AWS)
+- [ ] Setup infrastructure (Netlify)
 - [ ] Deploy para staging environment
 - [ ] Configurar Supabase em produção
 - [ ] Deploy code para staging
@@ -331,8 +331,7 @@ Responsável Legal:  [A DEFINIR]
 
 | Documento | Propósito |
 |-----------|----------|
-| DEPLOYMENT.md | Como fazer deploy |
-| CI_CD_SETUP.md | Setup automático |
+| README.md (secção "Servidor (Netlify)") | Como instalar no servidor |
 | SECURITY_RECOMMENDATIONS_STATUS.md | Status segurança |
 | STATUS_FINAL.md | Status produção |
 | BACKUP_VERIFICATION.md | Procedimentos backup |
