@@ -1,4 +1,5 @@
 "use client";
+import type { Torneio, EquipaTorneio, JogoTorneio, FaseTorneio } from "@/lib/supabase/database.types";
 
 import { useState } from "react";
 import { Info, Zap, Trophy } from "lucide-react";
@@ -7,22 +8,25 @@ export function TabsTorneioCliente({
   torneio,
   equipas,
   jogos,
-  standings,
+  fases,
   equipasMap,
   formatoTexto,
 }: {
-  torneio: any;
-  equipas: any[];
-  jogos: any[];
-  standings: any[];
+  torneio: Torneio;
+  equipas: EquipaTorneio[];
+  jogos: JogoTorneio[];
+  fases: Pick<FaseTorneio, "id" | "nome" | "tipo" | "tipo_jogo">[];
   equipasMap: Map<string, string>;
   formatoTexto: Record<string, string>;
 }) {
   const [activeTab, setActiveTab] = useState("info");
 
+  // A fase de cada jogo vem de fases_torneio (tipo "grupo" ou "eliminatoria"). Jogos sem fase contam como de grupos.
+  const faseDe = new Map(fases.map((f) => [f.id, f]));
+  const eEliminatoria = (j: JogoTorneio) => faseDe.get(j.fase_torneio_id ?? "")?.tipo === "eliminatoria";
   const jogosFases = {
-    grupos: jogos.filter((j) => j.fase?.includes("grupo") || !j.fase),
-    eliminatoria: jogos.filter((j) => j.fase?.includes("elimin") || j.fase?.includes("semi") || j.fase?.includes("final")),
+    grupos: jogos.filter((j) => !eEliminatoria(j)),
+    eliminatoria: jogos.filter(eEliminatoria),
   };
 
   const tabs = [
@@ -168,7 +172,6 @@ export function TabsTorneioCliente({
                           <span className="font-bold text-clube text-sm w-6">{idx + 1}º</span>
                           <div className="flex-1">
                             <p className="font-semibold text-sm">{equipa.nome}</p>
-                            {equipa.e_clube && <p className="text-xs text-clube">Fiães SC</p>}
                           </div>
                           <div className="flex gap-3 text-xs text-suave">
                             <span>J: {equipa.jogos}</span>
@@ -207,7 +210,7 @@ export function TabsTorneioCliente({
                 const grupo2 = match2 ? match2[0] : "A";
                 return grupo1 === grupo2 && grupo1 === grupo;
               });
-              const jogosPorJornada = new Map<number, any[]>();
+              const jogosPorJornada = new Map<number, JogoTorneio[]>();
 
               jogosPorGrupo.forEach((jogo) => {
                 const rodada = jogo.rodada || 1;
@@ -226,8 +229,8 @@ export function TabsTorneioCliente({
                       <div key={`${grupo}-${rodada}`} className="space-y-2 pl-2 border-l-2 border-borda">
                         <p className="text-xs font-semibold text-suave">Rodada {rodada}</p>
                         {jogos.map((jogo) => {
-                          const nome1 = equipasMap.get(jogo.equipa_1_id) || jogo.equipa_1 || "Equipa 1";
-                          const nome2 = equipasMap.get(jogo.equipa_2_id) || jogo.equipa_2 || "Equipa 2";
+                          const nome1 = equipasMap.get(jogo.equipa_1_id) || "Equipa 1";
+                          const nome2 = equipasMap.get(jogo.equipa_2_id) || "Equipa 2";
                           const temResultado = jogo.golos_equipa_1 !== null && jogo.golos_equipa_2 !== null;
 
                           return (
@@ -274,8 +277,8 @@ export function TabsTorneioCliente({
             {jogosFases.eliminatoria.length > 0 ? (
               <div className="space-y-3">
                 {jogosFases.eliminatoria.map((jogo) => {
-                  const nome1 = equipasMap.get(jogo.equipa_1_id) || jogo.equipa_1 || "Equipa 1";
-                  const nome2 = equipasMap.get(jogo.equipa_2_id) || jogo.equipa_2 || "Equipa 2";
+                  const nome1 = equipasMap.get(jogo.equipa_1_id) || "Equipa 1";
+                  const nome2 = equipasMap.get(jogo.equipa_2_id) || "Equipa 2";
                   const temResultado = jogo.golos_equipa_1 !== null && jogo.golos_equipa_2 !== null;
 
                   const faseTexto: Record<string, string> = {
@@ -322,9 +325,9 @@ export function TabsTorneioCliente({
                             })}
                           </span>
                         )}
-                        {jogo.fase && (
+                        {faseDe.get(jogo.fase_torneio_id ?? "") && (
                           <span className="bg-clube/20 text-clube px-2 py-1 rounded font-semibold">
-                            {getFaseLabel(jogo.fase)}
+                            {getFaseLabel(faseDe.get(jogo.fase_torneio_id ?? "")?.tipo_jogo ?? faseDe.get(jogo.fase_torneio_id ?? "")?.nome)}
                           </span>
                         )}
                       </div>

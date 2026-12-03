@@ -20,7 +20,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     // Atualizar torneio
     const { error: erroAtualizacao } = await supabase
-      .from("torneios" as any)
+      .from("torneios")
       .update({
         nome,
         descricao,
@@ -58,24 +58,24 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
 
     // Deletar todas as fases associadas (cascade deleta jogos automaticamente)
     await supabase
-      .from("fases_torneio" as any)
+      .from("fases_torneio")
       .delete()
       .eq("torneio_id", id);
 
     // Deletar todas as equipas
     await supabase
-      .from("equipas_torneio" as any)
+      .from("equipas_torneio")
       .delete()
       .eq("torneio_id", id);
 
     // Deletar todos os apuramentos
     await supabase
-      .from("apuramentos_torneio" as any)
+      .from("apuramentos_torneio")
       .delete()
       .eq("torneio_id", id);
 
     // Deletar o torneio
-    const { error } = await supabase.from("torneios" as any).delete().eq("id", id);
+    const { error } = await supabase.from("torneios").delete().eq("id", id);
 
     if (error) {
       console.error("Erro ao deletar torneio:", error);

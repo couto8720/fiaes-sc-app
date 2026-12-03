@@ -18,7 +18,7 @@ export function BotoesOAuth({ redirectUrl }: { redirectUrl?: string }) {
       const baseUrl = redirectUrl || window.location.origin;
 
       const { data, error: authError } = await supabase.auth.signInWithOAuth({
-        provider,
+        provider: OAUTH_PROVIDERS[provider].id,
         options: {
           redirectTo: `${baseUrl}/auth/callback`,
         },

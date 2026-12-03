@@ -1,3 +1,4 @@
+import type { Json } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 // Escrever na auditoria é só do servidor (service_role); ler fica com o cliente de sessão (RLS: só super-admin).
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -25,7 +26,7 @@ export interface AuditLogEntry {
   action: AuditAction;
   resource_type?: string;
   resource_id?: string;
-  details?: Record<string, any>;
+  details?: { [key: string]: Json | undefined };
   ip_address?: string;
   user_agent?: string;
   status: "success" | "failure";
@@ -34,9 +35,9 @@ export interface AuditLogEntry {
 
 export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
   try {
-    const supabase = createAdminClient() as any;
+    const supabase = createAdminClient();
 
-    const { error } = await supabase.from("audit_logs" as any).insert({
+    const { error } = await supabase.from("audit_logs").insert({
       user_id: entry.user_id,
       action: entry.action,
       resource_type: entry.resource_type,
@@ -60,7 +61,7 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
 export async function getAuditLogs(options?: { user_id?: string; action?: AuditAction; limit?: number; offset?: number }) {
   const supabase = await createClient();
 
-  let query = supabase.from("audit_logs" as any).select("*");
+  let query = supabase.from("audit_logs").select("*");
 
   if (options?.user_id) {
     query = query.eq("user_id", options.user_id);

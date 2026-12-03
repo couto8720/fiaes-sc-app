@@ -21,7 +21,7 @@ export function RecentActivity() {
       try {
         const supabase = createClient();
         const { data, error } = await supabase
-          .from("audit_logs" as any)
+          .from("audit_logs")
           .select("id, user_id, action, resource_type, created_at as timestamp, status")
           .order("created_at", { ascending: false })
           .limit(10);

@@ -1,4 +1,5 @@
 "use client";
+import type { RegraQualificacao, FaseTorneio } from "@/lib/supabase/database.types";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -23,8 +24,8 @@ export function FormularioQualificacao({
   fases,
 }: {
   torneioId: string;
-  regrasAtuais: any[];
-  fases: any[];
+  regrasAtuais: RegraQualificacao[];
+  fases: FaseTorneio[];
 }) {
   const router = useRouter();
   const [carregando, setCarregando] = useState(false);
@@ -34,10 +35,10 @@ export function FormularioQualificacao({
       id: r.id,
       nome: r.nome,
       descricao: r.descricao,
-      tipo: r.tipo,
-      criterio: r.criterio,
+      tipo: r.tipo as TipoQualificacao,
+      criterio: r.criterio as CriterioSelecao,
       num_equipas: r.num_equipas,
-      posicoes: r.posicoes || [],
+      posicoes: (r.posicoes as number[] | null) ?? [],
     }))
   );
 

@@ -14,8 +14,8 @@ export default async function PaginaEditarTorneio({ params }: { params: Promise<
   const supabase = await createClient();
 
   const { data: torneio } = await supabase
-    .from("torneios" as any)
-    .select("*" as any)
+    .from("torneios")
+    .select("*")
     .eq("id", id)
     .single();
 

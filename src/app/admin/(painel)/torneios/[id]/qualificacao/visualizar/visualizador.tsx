@@ -1,4 +1,5 @@
 "use client";
+import type { Torneio } from "@/lib/supabase/database.types";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -20,9 +21,8 @@ interface Jogo {
   id: string;
   equipa_1_id: string;
   equipa_2_id: string;
-  gols_equipa_1: number | null;
-  gols_equipa_2: number | null;
-  realizado: boolean;
+  golos_equipa_1: number | null;
+  golos_equipa_2: number | null;
 }
 
 interface Regra {
@@ -46,7 +46,7 @@ interface Apuramento {
 
 interface VisualizadorQualificacaoProps {
   torneioId: string;
-  torneio: any;
+  torneio: Torneio;
   fases: Fase[];
   equipas: Equipa[];
   jogos: Jogo[];
@@ -120,7 +120,9 @@ export function VisualizadorQualificacao({
     // Calcular pontos e estatísticas para cada equipa
     const classificacao = equipasDaFase.map((equipa) => {
       const jogosEquipa = jogos.filter(
-        (j) => (j.equipa_1_id === equipa.id || j.equipa_2_id === equipa.id) && j.realizado
+        (j) => (j.equipa_1_id === equipa.id || j.equipa_2_id === equipa.id) &&
+          // Conta como jogado quando tem os dois resultados (como em /api/torneios/[id]/qualificacao/aplicar).
+          j.golos_equipa_1 !== null && j.golos_equipa_2 !== null
       );
 
       let pontos = 0;
@@ -129,13 +131,13 @@ export function VisualizadorQualificacao({
 
       jogosEquipa.forEach((jogo) => {
         const eh1 = jogo.equipa_1_id === equipa.id;
-        const golsF = eh1 ? jogo.gols_equipa_1 : jogo.gols_equipa_2;
-        const golsC = eh1 ? jogo.gols_equipa_2 : jogo.gols_equipa_1;
+        const golsF = eh1 ? jogo.golos_equipa_1 : jogo.golos_equipa_2;
+        const golsC = eh1 ? jogo.golos_equipa_2 : jogo.golos_equipa_1;
 
         gm += golsF ?? 0;
         gs += golsC ?? 0;
 
-        if (!golsF || golsC === null) return;
+        if (golsF === null || golsC === null) return;
         if (golsF > golsC) pontos += 3;
         else if (golsF === golsC) pontos += 1;
       });

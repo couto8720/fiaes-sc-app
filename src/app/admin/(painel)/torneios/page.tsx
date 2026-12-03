@@ -19,7 +19,7 @@ async function ConteudoTorneios() {
   const supabase = await createClient();
 
   const { data: torneios } = await supabase
-    .from("torneios" as any)
+    .from("torneios")
     .select("*")
     .order("criado_em", { ascending: false });
 

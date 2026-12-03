@@ -29,7 +29,7 @@ const lerSessao = cache(async (): Promise<Estado> => {
 
   // O getUser() acima já validou o utilizador no servidor de Auth. O perfil é lido pelo id dele com o
   // cliente admin, porque a leitura com o cliente de sessão vinha vazia em produção (causa por apurar).
-  const { data: perfil, error: erroPerfil } = await (createAdminClient() as any)
+  const { data: perfil, error: erroPerfil } = await createAdminClient()
     .from("perfis")
     .select("*")
     .eq("id", data.user.id)
@@ -41,11 +41,11 @@ const lerSessao = cache(async (): Promise<Estado> => {
   const superAdmin = perfil.papel === "super_admin";
   let escaloes: Escalao[];
   if (superAdmin) {
-    const { data: todos } = await supabase.from("escaloes" as any).select("*").order("ordem");
+    const { data: todos } = await supabase.from("escaloes").select("*").order("ordem");
     escaloes = todos ?? [];
   } else {
     const { data: atribuidos } = await supabase
-      .from("perfis_escaloes" as any)
+      .from("perfis_escaloes")
       .select("escalao:escaloes(*)")
       .eq("perfil_id", perfil.id);
     escaloes = (atribuidos ?? [])

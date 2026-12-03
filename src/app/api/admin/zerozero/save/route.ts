@@ -4,6 +4,26 @@ import { exigirSessao } from "@/lib/sessao";
 import { randomUUID } from "crypto";
 import type { EstadoJogo } from "@/lib/supabase/database.types";
 
+// Formato enviado pela página ZeroZero do painel.
+interface JogoZeroZero {
+  data: string;
+  hora: string;
+  adversario: string;
+  em_casa: boolean;
+  jornada?: number;
+}
+interface LinhaZeroZero {
+  posicao: number;
+  equipa: string;
+  jogos: number;
+  vitorias: number;
+  empates: number;
+  derrotas: number;
+  golos_marcados: number;
+  golos_sofridos: number;
+  pontos: number;
+}
+
 export async function POST(request: NextRequest) {
   try {
     // Verificar permissão
@@ -28,7 +48,7 @@ export async function POST(request: NextRequest) {
 
     if (tipo === "jogos") {
       // Salvar jogos
-      const jogosParaInserir = dados.map((jogo: any) => ({
+      const jogosParaInserir = (dados as JogoZeroZero[]).map((jogo) => ({
         escalao_id: escalaoId,
         data_hora: `${jogo.data}T${jogo.hora}:00Z`,
         adversario: jogo.adversario,
@@ -38,8 +58,8 @@ export async function POST(request: NextRequest) {
       }));
 
       const { error } = await supabase
-        .from("jogos" as any)
-        .insert(jogosParaInserir as any);
+        .from("jogos")
+        .insert(jogosParaInserir);
 
       if (error) throw error;
 
@@ -49,7 +69,7 @@ export async function POST(request: NextRequest) {
       });
     } else if (tipo === "classificacao") {
       // Salvar classificação
-      const classificacaoParaInserir = dados.map((linha: any) => ({
+      const classificacaoParaInserir = (dados as LinhaZeroZero[]).map((linha) => ({
         id: randomUUID(),
         escalao_id: escalaoId,
         posicao: linha.posicao,
@@ -67,13 +87,13 @@ export async function POST(request: NextRequest) {
 
       // Deletar classificação anterior
       await supabase
-        .from("classificacoes" as any)
+        .from("classificacoes")
         .delete()
         .eq("escalao_id", escalaoId);
 
       const { error } = await supabase
-        .from("classificacoes" as any)
-        .insert(classificacaoParaInserir as any);
+        .from("classificacoes")
+        .insert(classificacaoParaInserir);
 
       if (error) throw error;
 
@@ -91,7 +111,7 @@ export async function POST(request: NextRequest) {
           .map(Number);
 
         const { error } = await supabase
-          .from("jogos" as any)
+          .from("jogos")
           .update({
             golos_clube: clubeGolos,
             golos_adversario: adversarioGolos,

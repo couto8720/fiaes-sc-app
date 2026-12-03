@@ -19,7 +19,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     // Buscar todas as equipas da fase
     const { data: equipas, error: erroEquipas } = await supabase
-      .from("equipas_torneio" as any)
+      .from("equipas_torneio")
       .select("id, nome")
       .eq("torneio_id", id)
       .eq("fase_torneio_id", fase_torneio_id)
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     // Apagar jogos antigos da fase
     await supabase
-      .from("jogos_torneio" as any)
+      .from("jogos_torneio")
       .delete()
       .eq("fase_torneio_id", fase_torneio_id);
 
@@ -104,8 +104,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     // Inserir jogos
     const { data: jogosInseridos, error: erroInserir } = await supabase
-      .from("jogos_torneio" as any)
-      .insert(jogos as any)
+      .from("jogos_torneio")
+      .insert(jogos)
       .select();
 
     if (erroInserir) {

@@ -24,8 +24,8 @@ export async function PUT(
     }
 
     const { data: equipa, error } = await supabase
-      .from("equipas_torneio" as any)
-      .update({ fase_torneio_id } as any)
+      .from("equipas_torneio")
+      .update({ fase_torneio_id })
       .eq("id", equipaId)
       .eq("torneio_id", id)
       .select()

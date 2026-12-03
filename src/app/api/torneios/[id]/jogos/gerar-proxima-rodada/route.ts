@@ -16,7 +16,7 @@ export async function POST(
 
     // 1. Buscar fase de eliminação
     const { data: fase } = await supabase
-      .from("fases_torneio" as any)
+      .from("fases_torneio")
       .select("id")
       .eq("torneio_id", id)
       .eq("tipo", "eliminatoria")
@@ -31,7 +31,7 @@ export async function POST(
 
     // 2. Buscar semi-finais completadas
     const { data: semifinais } = await supabase
-      .from("jogos_torneio" as any)
+      .from("jogos_torneio")
       .select(
         `
         id,
@@ -85,7 +85,7 @@ export async function POST(
 
     // 4. Verificar se já existem jogos de rodada 2
     const { data: jogosRodada2 } = await supabase
-      .from("jogos_torneio" as any)
+      .from("jogos_torneio")
       .select("id")
       .eq("torneio_id", id)
       .eq("fase_torneio_id", fase.id)
@@ -121,8 +121,8 @@ export async function POST(
     ];
 
     const { data: jogosInseridos, error: erroJogos } = await supabase
-      .from("jogos_torneio" as any)
-      .insert(novosjogos as any)
+      .from("jogos_torneio")
+      .insert(novosjogos)
       .select();
 
     if (erroJogos || !jogosInseridos) {

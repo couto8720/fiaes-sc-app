@@ -14,20 +14,20 @@ export default async function PaginaNovaEquipa({ params }: { params: Promise<{ i
 
   // Buscar torneio
   const { data: torneio } = await supabase
-    .from("torneios" as any)
+    .from("torneios")
     .select("*")
     .eq("id", id)
     .single();
 
   // Buscar fases do torneio
   const { data: fases } = await supabase
-    .from("fases_torneio" as any)
+    .from("fases_torneio")
     .select("*")
     .eq("torneio_id", id);
 
   // Buscar escalões
   const { data: escaloes } = await supabase
-    .from("escaloes" as any)
+    .from("escaloes")
     .select("*")
     .order("idade");
 
@@ -44,7 +44,7 @@ export default async function PaginaNovaEquipa({ params }: { params: Promise<{ i
 
       <FormularioNovaEquipa
         torneioId={id}
-        fases={(fases || []) as unknown as any[]}
+        fases={(fases || [])}
         escaloes={escaloes || []}
       />
     </div>

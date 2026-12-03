@@ -9,9 +9,7 @@ export async function GET() {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return new Response("Sem sessão.", { status: 401 });
 
-  // "adeptos" ainda não está em database.types.ts (como no resto de /conta).
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: adepto } = await (supabase as any).from("adeptos").select("*").eq("id", auth.user.id).maybeSingle();
+  const { data: adepto } = await supabase.from("adeptos").select("*").eq("id", auth.user.id).maybeSingle();
   const u = auth.user;
   const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
 
