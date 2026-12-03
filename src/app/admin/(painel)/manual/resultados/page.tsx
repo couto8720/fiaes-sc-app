@@ -24,7 +24,7 @@ async function ConteudoResultados() {
 
   // Buscar jogos sem resultado
   const { data: jogos } = await supabase
-    .from("jogos" as any)
+    .from("jogos")
     .select("*, escalao:escaloes(nome)")
     .in("escalao_id", ids)
     .is("golos_clube", null)

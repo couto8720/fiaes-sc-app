@@ -12,7 +12,7 @@
     "test:e2e": "cypress run",
     "test:e2e:open": "cypress open",
     "db:push": "supabase db push",
-    "db:tipos": "supabase gen types typescript --linked > src/lib/supabase/database.types.ts",
+    "db:tipos": "node scripts/gerar-tipos.mjs",
     "db:instalar": "node scripts/gerar-instalar-tudo.mjs"
   },
   "dependencies": {

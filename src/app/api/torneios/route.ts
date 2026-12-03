@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
     // Criar torneio
     const { data: torneio, error: erroCriar } = await supabase
-      .from("torneios" as any)
+      .from("torneios")
       .insert({
         nome,
         descricao,
@@ -74,8 +74,8 @@ export async function POST(req: NextRequest) {
       }
 
       const { error: erroFases, data: fasesCriadas } = await supabase
-        .from("fases_torneio" as any)
-        .insert(fases as any)
+        .from("fases_torneio")
+        .insert(fases)
         .select();
 
       if (erroFases) {

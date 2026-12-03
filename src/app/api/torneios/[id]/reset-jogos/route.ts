@@ -12,7 +12,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     // Deletar TODOS os jogos do torneio
     const { error: erroDelete } = await supabase
-      .from("jogos_torneio" as any)
+      .from("jogos_torneio")
       .delete()
       .eq("torneio_id", id);
 

@@ -34,11 +34,6 @@ export function FormLogin() {
             Esqueci-me da palavra-passe
           </Link>
         </p>
-        <p>
-          <Link href="/admin/recuperar-2fa" className="text-suave underline underline-offset-2">
-            Recuperar autenticação 2FA
-          </Link>
-        </p>
       </div>
       <BotoesOAuth />
     </form>

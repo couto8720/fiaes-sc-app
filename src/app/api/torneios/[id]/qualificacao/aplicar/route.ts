@@ -1,3 +1,4 @@
+import type { Database } from "@/lib/supabase/database.types";
 import { sessaoStaffApi } from "@/lib/sessao";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -15,7 +16,7 @@ export async function POST(
 
     // 1. Buscar regras de qualificação
     const { data: regras } = await supabase
-      .from("regras_qualificacao_torneio" as any)
+      .from("regras_qualificacao_torneio")
       .select("*")
       .eq("torneio_id", id)
       .order("ordem");
@@ -29,7 +30,7 @@ export async function POST(
 
     // 2. Buscar todas as fases de grupos
     const { data: fases } = await supabase
-      .from("fases_torneio" as any)
+      .from("fases_torneio")
       .select("*")
       .eq("torneio_id", id)
       .eq("tipo", "grupo");
@@ -43,17 +44,17 @@ export async function POST(
 
     // 3. Buscar todos os jogos realizados
     const { data: jogos } = await supabase
-      .from("jogos_torneio" as any)
+      .from("jogos_torneio")
       .select("*")
       .eq("torneio_id", id);
 
     // 4. Para cada fase de grupo, calcular classificação
-    const apurantesParaInserir: any[] = [];
+    const apurantesParaInserir: Database["public"]["Tables"]["apuramentos_torneio"]["Insert"][] = [];
 
     for (const fase of fases) {
       // Buscar equipas desta fase
       const { data: equipasFase } = await supabase
-        .from("equipas_torneio" as any)
+        .from("equipas_torneio")
         .select("*")
         .eq("fase_torneio_id", fase.id);
 
@@ -105,7 +106,7 @@ export async function POST(
 
       // 5. Aplicar regras de qualificação
       for (const regra of regras) {
-        const posicoes = regra.posicoes || [];
+        const posicoes = (regra.posicoes as number[] | null) ?? [];
         const equipasQualificadas = estatisticas
           .filter((e, idx) => posicoes.includes(idx + 1))
           .slice(0, regra.num_equipas);
@@ -129,14 +130,14 @@ export async function POST(
 
     // 6. Limpar apuramentos antigos
     await supabase
-      .from("apuramentos_torneio" as any)
+      .from("apuramentos_torneio")
       .delete()
       .eq("torneio_id", id);
 
     // 7. Inserir novos apuramentos
     const { error: erroInserir } = await supabase
-      .from("apuramentos_torneio" as any)
-      .insert(apurantesParaInserir as any);
+      .from("apuramentos_torneio")
+      .insert(apurantesParaInserir);
 
     if (erroInserir) {
       console.error("Erro ao inserir apuramentos:", erroInserir);

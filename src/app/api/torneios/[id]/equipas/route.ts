@@ -24,7 +24,7 @@ export async function POST(
     }
 
     const { data: equipa, error: erroInserir } = await supabase
-      .from("equipas_torneio" as any)
+      .from("equipas_torneio")
       .insert({
         torneio_id: id,
         fase_torneio_id,
