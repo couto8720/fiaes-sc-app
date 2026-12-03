@@ -93,7 +93,7 @@ async function Dashboard() {
         {/* Ações Rápidas */}
         <div className="mb-8">
           <h2 className="mb-4 text-xl font-bold">Ações Rápidas</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Link
               href="/admin/jogos/novo"
               className="rounded-xl border border-borda bg-superficie px-4 py-3 text-center font-semibold transition hover:bg-borda"
@@ -111,12 +111,6 @@ async function Dashboard() {
               className="rounded-xl border border-borda bg-superficie px-4 py-3 text-center font-semibold transition hover:bg-borda"
             >
               📍 Locais
-            </Link>
-            <Link
-              href="/admin/zerozero"
-              className="rounded-xl border border-borda bg-superficie px-4 py-3 text-center font-semibold transition hover:bg-borda"
-            >
-              🔄 ZeroZero API
             </Link>
           </div>
         </div>
