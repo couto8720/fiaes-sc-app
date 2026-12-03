@@ -29,7 +29,7 @@ Stack: Next.js 16 (App Router) + Supabase (Postgres, Auth, Realtime) + Tailwind.
 
 ## Base de dados no Supabase (projeto `fiaes-sc`, Frankfurt)
 
-- **Instalação:** a rede onde a app foi montada bloqueia a porta 5432 da CLI do Supabase, por isso as migrações foram aplicadas no **SQL Editor** com `supabase/instalar/instalar-tudo.sql` (as 7 migrações juntas, que também as regista como aplicadas). Teste: `tests/instalar.test.mjs`.
+- **Instalação:** a rede onde a app foi montada bloqueia a porta 5432 da CLI do Supabase, por isso as migrações foram aplicadas no **SQL Editor** com `supabase/instalar/instalar-tudo.sql` (todas as migrações juntas, que também as regista como aplicadas; gera-se com `npm run db:instalar`). Teste: `tests/instalar.test.mjs`.
 - **Super-admin:** a conta do responsável do projeto (o email não fica aqui porque o repositório é público). Se perder o acesso: `node --env-file=.env.local scripts/reativar-admin.mjs <email>`.
 
 ## Servidor (Netlify)
@@ -183,4 +183,6 @@ O envio de convites precisa da `SUPABASE_SECRET_KEY` no `.env.local` (*Project S
 ## Notas
 
 - No plano gratuito, o Supabase pausa o projeto ao fim de 7 dias sem atividade: a função agendada `manter-ativo` do Netlify evita isso (ver "Servidor").
+- **Nomes das rondas:** nos jogos do clube (`jogos`) o campo é `jornada`; nos jogos de torneio (`jogos_torneio`) é `rodada`.
+- **Cópia de segurança:** `npx supabase db dump --linked -f estrutura.sql` e `npx supabase db dump --linked --data-only -f dados.sql`. Guarda os ficheiros fora do repositório (têm dados pessoais). Em *Database → Backups* vê-se se o plano do Supabase faz cópias automáticas.
 - Next 16: o antigo `middleware.ts` chama-se agora `proxy.ts`, e com *Cache Components* as leituras por pedido ficam dentro de `<Suspense>`.
