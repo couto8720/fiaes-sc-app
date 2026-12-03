@@ -34,7 +34,6 @@ interface Jogo {
 interface Fase {
   id: string;
   nome: string;
-  ordem: number;
 }
 
 interface Local {

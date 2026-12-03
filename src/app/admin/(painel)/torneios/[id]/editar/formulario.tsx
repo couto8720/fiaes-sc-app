@@ -1,4 +1,5 @@
 "use client";
+import type { Torneio, RegraQualificacao } from "@/lib/supabase/database.types";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -6,7 +7,7 @@ import { Campo, BotaoSubmeter } from "@/components/admin/ui";
 
 type FormatoTorneio = "grupos" | "eliminatoria" | "grupos_eliminatoria" | "suico";
 
-export function FormularioEditarTorneio({ torneio, regrasQualificacao }: { torneio: any; regrasQualificacao?: any[] }) {
+export function FormularioEditarTorneio({ torneio, regrasQualificacao }: { torneio: Torneio; regrasQualificacao?: RegraQualificacao[] }) {
   const router = useRouter();
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
@@ -80,7 +81,7 @@ export function FormularioEditarTorneio({ torneio, regrasQualificacao }: { torne
 
       <fieldset className="space-y-3 rounded-xl border border-borda p-4">
         <legend className="font-semibold">Estado</legend>
-        {(["planejamento", "em_curso", "finalizado"] as const).map((estado) => (
+        {(["planejamento", "em_curso", "terminado"] as const).map((estado) => (
           <label key={estado} className="flex items-center gap-3">
             <input
               type="radio"

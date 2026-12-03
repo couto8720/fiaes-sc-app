@@ -42,7 +42,7 @@ export function FormClassificacao({ escaloes }: { escaloes: Escalao[] }) {
     setLinhas(linhas.filter((_, i) => i !== index));
   };
 
-  const atualizarLinha = (index: number, campo: keyof LinhaClassificacao, valor: any) => {
+  const atualizarLinha = (index: number, campo: keyof LinhaClassificacao, valor: string | number) => {
     const novasLinhas = [...linhas];
     novasLinhas[index] = { ...novasLinhas[index], [campo]: valor };
     setLinhas(novasLinhas);

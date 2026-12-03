@@ -28,7 +28,7 @@ export async function checkRateLimit(
   identifier: string,
   endpoint?: string
 ): Promise<{ allowed: boolean; remaining: number; resetAt: Date }> {
-  const supabase = createAdminClient() as any;
+  const supabase = createAdminClient();
   const config = endpoint ? ENDPOINT_LIMITS[endpoint] ?? DEFAULT_LIMIT : DEFAULT_LIMIT;
   const now = new Date();
   const resetAt = new Date(now.getTime() + config.window);
@@ -36,8 +36,8 @@ export async function checkRateLimit(
   try {
     // Verificar se existe registo de rate limit
     const { data: existing, error: fetchError } = await supabase
-      .from("rate_limits" as any)
-      .select("*" as any)
+      .from("rate_limits")
+      .select("*")
       .eq("key", identifier)
       .single();
 
@@ -49,7 +49,7 @@ export async function checkRateLimit(
 
     if (!existing) {
       // Criar novo registo
-      const { error: insertError } = await supabase.from("rate_limits" as any).insert({
+      const { error: insertError } = await supabase.from("rate_limits").insert({
         key: identifier,
         attempts: 1,
         reset_at: resetAt.toISOString(),
@@ -68,7 +68,7 @@ export async function checkRateLimit(
     if (now > recordResetAt) {
       // Janela expirou, resetar
       const { error: updateError } = await supabase
-        .from("rate_limits" as any)
+        .from("rate_limits")
         .update({
           attempts: 1,
           reset_at: resetAt.toISOString(),
@@ -89,7 +89,7 @@ export async function checkRateLimit(
     }
 
     const { error: incrementError } = await supabase
-      .from("rate_limits" as any)
+      .from("rate_limits")
       .update({
         attempts: existing.attempts + 1,
       })
@@ -113,6 +113,6 @@ export async function checkRateLimit(
 }
 
 export async function resetRateLimit(identifier: string): Promise<void> {
-  const supabase = createAdminClient() as any;
-  await supabase.from("rate_limits" as any).delete().eq("key", identifier);
+  const supabase = createAdminClient();
+  await supabase.from("rate_limits").delete().eq("key", identifier);
 }

@@ -7,7 +7,6 @@ import { origemDoSite } from "@/lib/sessao";
 import { destinoSeguro, mensagemErroPalavraPasse, validarPalavraPasse } from "@/lib/validacao";
 import { checkRateLimit, resetRateLimit } from "@/lib/rate-limit";
 import { logAuditEvent } from "@/lib/audit-log";
-// import { isTwoFactorEnabled, getTwoFactorSecret, verifyTOTPToken, verifyBackupCode } from "@/lib/two-factor";
 import type { EstadoFormulario } from "./tipos";
 
 export async function entrar(_: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> {
@@ -59,67 +58,12 @@ export async function entrar(_: EstadoFormulario, fd: FormData): Promise<EstadoF
   redirect(destinoSeguro(String(fd.get("seguinte") ?? "")));
 }
 
-export async function verificarDoisFatores(_: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> {
-  const token = String(fd.get("token") ?? "").replace(/\s+/g, ""); // Remove espaços
-  const backupCode = String(fd.get("backup_code") ?? "");
+// O 2FA ainda não está implementado: não há tabela de segredos nem de códigos de backup, e as funções
+// de verificação nunca foram escritas. Estas ações respondem isso mesmo em vez de rebentarem.
+const SEM_2FA = "A autenticação de dois fatores ainda não está disponível. Entra só com email e palavra-passe.";
 
-  if (!token && !backupCode) {
-    return { erro: "Preenche o código de autenticação ou código de backup." };
-  }
-
-  const supabase = await createClient();
-  const { data: userData } = await supabase.auth.getUser();
-
-  if (!userData.user) {
-    return { erro: "Sessão expirada. Faz login novamente." };
-  }
-
-  let valid = false;
-
-  // Verificar TOTP token
-  if (token) {
-    if (!/^\d{6}$/.test(token)) {
-      return { erro: "Código de autenticação inválido (deve ser 6 dígitos)." };
-    }
-
-    const secret = await getTwoFactorSecret(userData.user.id);
-    if (!secret) {
-      return { erro: "2FA não está configurado." };
-    }
-
-    valid = verifyTOTPToken(secret, token);
-  }
-
-  // Verificar backup code
-  if (!valid && backupCode) {
-    valid = await verifyBackupCode(userData.user.id, backupCode);
-    if (!valid) {
-      return { erro: "Código de backup inválido ou já utilizado." };
-    }
-  }
-
-  if (!valid) {
-    await logAuditEvent({
-      user_id: userData.user.id,
-      action: "login",
-      resource_type: "authentication",
-      status: "failure",
-      error_message: "2FA verification failed",
-    });
-
-    return { erro: "Código de autenticação inválido." };
-  }
-
-  // 2FA válido
-  await logAuditEvent({
-    user_id: userData.user.id,
-    action: "login",
-    resource_type: "authentication",
-    status: "success",
-    details: { twoFactorVerified: true },
-  });
-
-  redirect(destinoSeguro(String(fd.get("seguinte") ?? "")));
+export async function verificarDoisFatores(_: EstadoFormulario, _fd: FormData): Promise<EstadoFormulario> {
+  return { erro: SEM_2FA };
 }
 
 export async function sair() {
@@ -187,72 +131,11 @@ export async function definirPalavraPasse(_: EstadoFormulario, fd: FormData): Pr
   // Staff (tem perfil) vai para o painel; adeptos para a sua conta.
   const { data: auth } = await supabase.auth.getUser();
   const { data: perfil } = auth.user
-    ? await supabase.from("perfis" as any).select("id").eq("id", auth.user.id).maybeSingle()
+    ? await supabase.from("perfis").select("id").eq("id", auth.user.id).maybeSingle()
     : { data: null };
   redirect(perfil ? "/admin" : "/conta");
 }
 
-export async function recuperar2FA(_: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> {
-  const email = String(fd.get("email") ?? "").trim();
-  const backupCode = String(fd.get("backup_code") ?? "").trim();
-
-  if (!email) return { erro: "Indica o teu email." };
-  if (!backupCode) return { erro: "Indica um código de backup." };
-
-  const supabase = await createClient();
-
-  // Get user by email
-  const { data: { users }, error: listError } = await supabase.auth.admin.listUsers();
-
-  if (listError) {
-    return { erro: "Erro ao verificar email." };
-  }
-
-  const user = users?.find((u) => u.email === email);
-
-  if (!user) {
-    // Don't reveal if email exists or not (security)
-    return { ok: "Se a conta existir e tiver 2FA, receberá um email com instruções." };
-  }
-
-  // Verify backup code
-  const { data: backupCodes } = await supabase
-    .from("backup_codes" as any)
-    .select("id, used")
-    .eq("user_id", user.id)
-    .eq("code", backupCode)
-    .single();
-
-  if (!backupCodes || backupCodes.used) {
-    await logAuditEvent({
-      user_id: user.id,
-      action: "2fa_recovery",
-      resource_type: "authentication",
-      status: "failure",
-      error_message: "Invalid or used backup code",
-    });
-
-    return { erro: "Código de backup inválido ou já utilizado." };
-  }
-
-  // Mark backup code as used
-  await supabase
-    .from("backup_codes" as any)
-    .update({ used: true } as any)
-    .eq("id", backupCodes.id);
-
-  // Log successful recovery
-  await logAuditEvent({
-    user_id: user.id,
-    action: "2fa_recovery",
-    resource_type: "authentication",
-    status: "success",
-    details: { method: "backup_code" },
-  });
-
-  // Send recovery email with instructions
-  // User should contact admin to disable 2FA or regenerate codes
-  return {
-    ok: "Se a conta existir e tiver 2FA, receberá um email com instruções. Por favor contacta admin@fiaes.pt para desativar 2FA e reconfigurá-lo.",
-  };
+export async function recuperar2FA(_: EstadoFormulario, _fd: FormData): Promise<EstadoFormulario> {
+  return { erro: SEM_2FA };
 }

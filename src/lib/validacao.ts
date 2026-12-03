@@ -2,7 +2,8 @@
 import { lisboaParaISO } from "./datas.ts";
 
 export type Erros = Record<string, string>;
-export type Resultado<T> = { ok: true; dados: T } | { ok: false; erros: Erros };
+// "erros" e "dados" existem nos dois lados (opcionais) porque o tsconfig não é strict e, sem isso, `if (!r.ok)` não estreita o tipo.
+export type Resultado<T> = { ok: true; dados: T; erros?: undefined } | { ok: false; erros: Erros; dados?: undefined };
 
 export const ESTADOS = ["agendado", "primeira_parte", "intervalo", "segunda_parte", "final", "adiado", "cancelado"] as const;
 export type Estado = (typeof ESTADOS)[number];

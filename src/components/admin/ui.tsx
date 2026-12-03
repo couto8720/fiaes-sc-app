@@ -39,6 +39,7 @@ export function BotaoSubmeter({
   children,
   variante = "principal",
   confirmar,
+  disabled,
   ...resto
 }: {
   children: ReactNode;
@@ -47,6 +48,7 @@ export function BotaoSubmeter({
   confirmar?: string;
   name?: string;
   value?: string;
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   const estilos = {
@@ -64,7 +66,7 @@ export function BotaoSubmeter({
       )}
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || disabled}
         className={`h-12 shrink-0 whitespace-nowrap rounded-xl px-5 font-semibold transition-opacity disabled:opacity-60 ${estilos}`}
         {...resto}
       >

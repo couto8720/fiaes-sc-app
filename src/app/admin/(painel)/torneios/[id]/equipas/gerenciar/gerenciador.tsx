@@ -1,4 +1,5 @@
 "use client";
+import type { Torneio } from "@/lib/supabase/database.types";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -19,7 +20,7 @@ interface Equipa {
 
 interface GerenciadorEquipasProps {
   torneioId: string;
-  torneio: any;
+  torneio: Torneio;
   fases: Fase[];
   equipasIniciais: Equipa[];
 }

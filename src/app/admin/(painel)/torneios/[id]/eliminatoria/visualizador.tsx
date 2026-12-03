@@ -14,8 +14,6 @@ interface Jogo {
   equipa_2_id: string | null;
   golos_equipa_1: number | null;
   golos_equipa_2: number | null;
-  realizado: boolean;
-  tipo_jogo: string;
   rodada: number;
   data_hora?: string;
   local_id?: string;
