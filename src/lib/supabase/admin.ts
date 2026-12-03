@@ -5,7 +5,7 @@ import { SUPABASE_URL } from "./env";
 
 // Chave secreta: ignora o RLS. Usar SÓ no servidor e SÓ depois de confirmar que quem pede é super-admin
 // (hoje: convidar utilizadores). Nunca pôr esta variável com o prefixo NEXT_PUBLIC_.
-const CHAVE_SECRETA = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+const CHAVE_SECRETA = process.env.SUPABASE_SECRET_KEY ?? "";
 
 export const temChaveSecreta = Boolean(CHAVE_SECRETA);
 

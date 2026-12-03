@@ -5,7 +5,7 @@ import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigurado } from "./env";
 import { APP_PRIVADA, caminhoLivre } from "../acesso";
 
 // Com a app privada, o papel é lido com a chave secreta (como em lib/sessao.ts), pelo id já validado em getClaims().
-const CHAVE_SECRETA = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+const CHAVE_SECRETA = process.env.SUPABASE_SECRET_KEY ?? "";
 
 async function eSuperAdmin(userId: string) {
   if (!CHAVE_SECRETA) return false;
