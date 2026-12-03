@@ -223,7 +223,6 @@ npm run db:migrations
 |----------|---------|
 | [README.md](./README.md) (secção "Servidor (Netlify)") | Instalação no servidor |
 | [BACKUP_VERIFICATION.md](./BACKUP_VERIFICATION.md) | Backup procedures |
-| [OAUTH_SETUP.md](./OAUTH_SETUP.md) | OAuth configuration |
 | [STATUS_IMPLEMENTACAO.md](./STATUS_IMPLEMENTACAO.md) | Detailed implementation status |
 
 ---

@@ -335,7 +335,6 @@ Responsável Legal:  [A DEFINIR]
 | SECURITY_RECOMMENDATIONS_STATUS.md | Status segurança |
 | STATUS_FINAL.md | Status produção |
 | BACKUP_VERIFICATION.md | Procedimentos backup |
-| OAUTH_SETUP.md | Setup OAuth |
 
 ---
 

@@ -11,14 +11,14 @@ describe("Admin Authentication", () => {
     cy.get('button[type="submit"]').should("exist");
   });
 
-  it("displays OAuth options", () => {
+  it("só tem entrada com email e palavra-passe (sem Google/Microsoft)", () => {
     cy.visit("/admin/login");
-    cy.contains("Google", { matchCase: false }).should("exist");
-    cy.contains("Microsoft", { matchCase: false }).should("exist");
+    cy.contains("Google", { matchCase: false }).should("not.exist");
+    cy.contains("Microsoft", { matchCase: false }).should("not.exist");
   });
 
   it("shows password reset link", () => {
     cy.visit("/admin/login");
-    cy.contains("Esqueceu a palavra-passe", { matchCase: false }).should("exist");
+    cy.contains("Esqueci-me da palavra-passe", { matchCase: false }).should("exist");
   });
 });
