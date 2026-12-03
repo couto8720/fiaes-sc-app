@@ -32,17 +32,18 @@ Stack: Next.js 16 (App Router) + Supabase (Postgres, Auth, Realtime) + Tailwind.
 - **Instalação:** a rede onde a app foi montada bloqueia a porta 5432 da CLI do Supabase, por isso as migrações foram aplicadas no **SQL Editor** com `supabase/instalar/instalar-tudo.sql` (as 7 migrações juntas, que também as regista como aplicadas). Teste: `tests/instalar.test.mjs`.
 - **Super-admin:** a conta do responsável do projeto (o email não fica aqui porque o repositório é público). Se perder o acesso: `node --env-file=.env.local scripts/reativar-admin.mjs <email>`.
 
-## Publicar (Vercel)
+## Servidor (Netlify)
 
-1. Instalar o Git e pôr o projeto num repositório no GitHub (privado).
-2. Em <https://vercel.com> → *Add New → Project* → importar o repositório (deteta o Next.js sozinho).
-3. Em *Settings → Environment Variables*, criar as variáveis do `.env.example`:
+1. O site está no Netlify, ligado a este repositório do GitHub (configuração em `netlify.toml`).
+2. Em *Site configuration → Environment variables*, criar as variáveis do `.env.example`:
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`;
    - `SUPABASE_SECRET_KEY` (só servidor);
-   - `SITE_URL` (ex.: `https://clube.pt`);
-   - `CRON_SECRET` (valor aleatório comprido; a Vercel usa-o para chamar `/api/manter-ativo` de 3 em 3 dias, ver `vercel.json`).
-4. Ligar o domínio em *Settings → Domains* e pôr o mesmo endereço no *Site URL* do Supabase.
-5. Cada `git push` para o ramo principal publica uma nova versão.
+   - `SITE_URL` (ex.: `https://clube.pt`).
+3. Ligar o domínio em *Domain management* e pôr o mesmo endereço no *Site URL* do Supabase.
+4. Cada `git push` para o `main` instala uma nova versão no servidor.
+5. **Manter a base de dados ativa:** `netlify/functions/manter-ativo.mjs` é uma função agendada que, de 3 em 3 dias,
+   faz uma leitura ao Supabase (no plano gratuito, o projeto pausa ao fim de 7 dias sem atividade).
+   Ver se correu: Netlify → *Logs → Functions → manter-ativo*.
 
 ## App no telemóvel (PWA)
 
@@ -181,5 +182,5 @@ O envio de convites precisa da `SUPABASE_SECRET_KEY` no `.env.local` (*Project S
 
 ## Notas
 
-- No plano gratuito, o Supabase pausa o projeto ao fim de 7 dias sem atividade (fase 8: *cron* semanal).
+- No plano gratuito, o Supabase pausa o projeto ao fim de 7 dias sem atividade: a função agendada `manter-ativo` do Netlify evita isso (ver "Servidor").
 - Next 16: o antigo `middleware.ts` chama-se agora `proxy.ts`, e com *Cache Components* as leituras por pedido ficam dentro de `<Suspense>`.
