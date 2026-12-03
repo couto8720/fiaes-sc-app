@@ -39,6 +39,9 @@ jobs:
       - name: Lint code
         run: npm run lint --if-present
 
+      - name: Tests
+        run: npm test
+
       - name: Type check
         run: npm run type-check --if-present
 
