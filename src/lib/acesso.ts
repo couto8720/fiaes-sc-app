@@ -3,7 +3,7 @@
  * Toda a gente (visitantes, adeptos e restante staff) vê apenas a página de entrar.
  * Para voltar a abrir o site ao público, mudar para `false`.
  */
-export const APP_PRIVADA = true;
+export const APP_PRIVADA = false;
 
 /** Caminhos que continuam acessíveis com a app privada (entrar, recuperar acesso e manutenção). */
 const LIVRES = [
