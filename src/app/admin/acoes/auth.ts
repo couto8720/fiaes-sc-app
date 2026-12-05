@@ -88,9 +88,21 @@ export async function pedirRecuperacao(_: EstadoFormulario, fd: FormData): Promi
   // A resposta é sempre a mesma, exista ou não a conta (não revela que emails estão registados).
   // O link do email volta a /auth/confirm com ?code=… (fluxo PKCE: o verificador fica num cookie
   // deste browser), que inicia a sessão e segue para a página de definir a palavra-passe.
-  await supabase.auth.resetPasswordForEmail(email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${await origemDoSite()}/auth/confirm?next=${destinoRecuperacao(fd)}`,
   });
+  if (error) {
+    // Antes o erro era ignorado e a pessoa via "vais receber um link" sem nada ser enviado.
+    // Estes erros não dependem de a conta existir, por isso mostrá-los não revela emails registados.
+    console.error("Recuperação da palavra-passe: o Supabase não enviou o email.", error.code, error.message);
+    if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit" || error.status === 429) {
+      return { erro: "Foram pedidos demasiados emails seguidos. Espera um pouco (até 1 hora) e tenta outra vez.", valores: { email } };
+    }
+    if (error.code === "email_address_invalid" || error.code === "validation_failed") {
+      return { erro: "Esse email não é válido.", valores: { email } };
+    }
+    return { erro: "Não foi possível enviar o email agora. Tenta mais tarde ou fala com a direção do clube.", valores: { email } };
+  }
   return { ok: "Se existir uma conta com esse email, vais receber um link para definir uma nova palavra-passe." };
 }
 
