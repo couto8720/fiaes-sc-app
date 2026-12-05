@@ -66,14 +66,17 @@ export async function entrarAdepto(_: EstadoFormulario, fd: FormData): Promise<E
   const password = String(fd.get("password") ?? "");
   if (!email || !password) return { erro: "Preenche o email e a palavra-passe.", valores: { email } };
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
     return {
       erro: error.code === "email_not_confirmed" ? "Confirma primeiro o teu email (abre o link que te enviámos)." : "Email ou palavra-passe errados.",
       valores: { email },
     };
   }
-  redirect("/conta");
+  // Adepto com conta já existente: entra logo na app, sem voltar a mostrar os escalões e o número de sócio
+  // (continuam a mudar-se em "A minha conta"). Conta do staff: vai para /conta, que mostra o link do painel.
+  const { data: adepto } = await supabase.from("adeptos").select("id").eq("id", data.user.id).maybeSingle();
+  redirect(adepto ? "/" : "/conta");
 }
 
 export async function guardarPerfilAdepto(_: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> {
