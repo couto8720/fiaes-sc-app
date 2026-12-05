@@ -1,6 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { linkSeguro, pesquisaDoMapa, urlMapaEmbutido } from "../src/lib/mapa.ts";
+import { linkDoMapa, linkSeguro, pesquisaDoMapa, urlMapaEmbutido } from "../src/lib/mapa.ts";
+
+test("mapa: o link abre logo o Google Maps (link guardado ou pesquisa pelo nome)", () => {
+  assert.equal(linkDoMapa("https://maps.app.goo.gl/abc123", "Campo"), "https://maps.app.goo.gl/abc123");
+  assert.equal(linkDoMapa("https://www.google.com/maps/place/Fi%C3%A3es", "Campo"), "https://www.google.com/maps/place/Fi%C3%A3es");
+  assert.equal(linkDoMapa("https://maps.google.com/?q=Est%C3%A1dio", "Campo"), "https://maps.google.com/?q=Est%C3%A1dio");
+  assert.equal(linkDoMapa(null, "Campo do Fiães"), "https://www.google.com/maps/search/?api=1&query=Campo%20do%20Fi%C3%A3es");
+  assert.equal(linkDoMapa("javascript:alert(1)", "Campo"), "https://www.google.com/maps/search/?api=1&query=Campo");
+  assert.equal(linkDoMapa("https://exemplo.com/maps", "Campo"), "https://www.google.com/maps/search/?api=1&query=Campo");
+  assert.equal(linkDoMapa("http://maps.google.com/?q=X", "Campo"), "https://www.google.com/maps/search/?api=1&query=X");
+});
 
 test("mapa: usa a pesquisa do link do Google Maps (query ou q)", () => {
   assert.equal(
