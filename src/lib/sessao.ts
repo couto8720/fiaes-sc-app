@@ -77,6 +77,17 @@ export async function sessaoStaffApi(): Promise<Sessao | null> {
   return estado.tipo === "ok" ? estado.sessao : null;
 }
 
+/**
+ * Para o cabeçalho: quem tem sessão iniciada, sem redirecionar.
+ * "staff" = perfil de staff ativo; "conta" = outra conta com sessão (adepto); null = ninguém.
+ */
+export async function quemEntrou(): Promise<"staff" | "conta" | null> {
+  const estado = await lerSessao();
+  if (estado.tipo === "ok") return "staff";
+  if (estado.tipo === "sem-acesso") return "conta";
+  return null;
+}
+
 export const podeEditarEscalao =(s: Sessao, escalaoId: string) =>
   s.superAdmin || s.escaloes.some((e) => e.id === escalaoId);
 
