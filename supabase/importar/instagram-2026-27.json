@@ -95,9 +95,7 @@
     ["sub-12", "2026-10-17", "10:15", 0, "S.C. Esmoriz", 6, 1, "final", "Campo do Esmoriz", null],
     ["sub-12", "2026-10-24", "17:30", 0, "Lusitânia de Lourosa F.C.", 0, 2, "final", "Campo do Lusitânia de Lourosa", null],
     ["sub-12", "2026-10-31", "10:45", 1, "A.D. Sanjoanense", 1, 2, "final", "Academia Fiães S.C.", null],
-    ["sub-12", "2026-11-07", "10:45", 1, "Florgrade F.C.", null, null, "agendado", "Academia Fiães S.C.", null],
-
-    ["feminino-sub-13", "2026-10-17", "16:30", 0, "C.D. Feirense", 0, 10, "final", "Estádio Marcolino de Castro", null]
+    ["sub-12", "2026-11-07", "10:45", 1, "Florgrade F.C.", null, null, "agendado", "Academia Fiães S.C.", null]
   ],
   "golos": [
     ["seniores", "2026-09-06", "Furtado"],
