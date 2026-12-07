@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { VERSAO_POLITICA } from "@/lib/politica";
+import { DATA_PRIVACIDADE } from "@/lib/politica";
 
 export const metadata = {
   title: "Política de Privacidade | Fiães SC",
@@ -30,7 +30,7 @@ export default function PrivacidadePage() {
             ← Voltar
           </Link>
           <h1 className="text-4xl font-bold text-white mb-2">Política de Privacidade</h1>
-          <p className="text-slate-400">Última atualização: {dataPorExtenso(VERSAO_POLITICA)}</p>
+          <p className="text-slate-400">Última atualização: {dataPorExtenso(DATA_PRIVACIDADE)}</p>
         </div>
 
         <div className="prose prose-invert max-w-none text-slate-300 space-y-6">
