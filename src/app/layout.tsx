@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Cabecalho, CabecalhoProvisorio } from "@/components/Cabecalho";
 import { MenuLateralSite } from "@/components/MenuLateralSite";
 import { EcraBoasVindas } from "@/components/EcraBoasVindas";
+import { quemEntrou } from "@/lib/sessao";
 import { RegistarServiceWorker } from "@/components/RegistarServiceWorker";
 import { LGPDBanner } from "@/components/lgpd-banner";
 import "./globals.css";
@@ -54,13 +55,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </footer>
           </main>
         </div>
-        {/* Primeira visita: Entrar, Criar conta ou Instalar (lê o URL, por isso dentro de Suspense). */}
+        {/* Ao abrir o site sem sessão: Entrar, Criar conta ou Instalar (lê a sessão e o URL, por isso dentro de Suspense). */}
         <Suspense fallback={null}>
-          <EcraBoasVindas />
+          <BoasVindas />
         </Suspense>
         <RegistarServiceWorker />
         <LGPDBanner />
       </body>
     </html>
   );
+}
+
+async function BoasVindas() {
+  const quem = await quemEntrou();
+  return <EcraBoasVindas comSessao={quem !== null} />;
 }

@@ -13,7 +13,8 @@ function subscreverVista(avisar: () => void) {
   window.addEventListener(EVENTO, avisar);
   return () => window.removeEventListener(EVENTO, avisar);
 }
-const lerVista = () => localStorage.getItem(CHAVE) === "1";
+// Guardado só nesta visita (sessionStorage): ao voltar a abrir o site, o ecrã aparece outra vez.
+const lerVista = () => sessionStorage.getItem(CHAVE) === "1";
 
 const EVENTO_ABRIR = "boas-vindas-abrir";
 
@@ -24,10 +25,10 @@ export function abrirBoasVindas() {
 
 /**
  * Ecrã de boas-vindas: Entrar, Criar conta ou Instalar a app.
- * Aparece sozinho na primeira visita; depois de escolher (ou "Continuar sem conta") só volta a aparecer
- * quando se carrega em "Entrar" no cabeçalho.
+ * Aparece sempre que alguém sem sessão abre o site. Depois de escolher (ou "Continuar sem conta") não volta
+ * a aparecer nessa visita, a não ser que se carregue em "Entrar" no cabeçalho.
  */
-export function EcraBoasVindas() {
+export function EcraBoasVindas({ comSessao }: { comSessao: boolean }) {
   const caminho = usePathname();
   // No servidor conta como "já vista", para o ecrã só aparecer no browser.
   const vista = useSyncExternalStore(subscreverVista, lerVista, () => true);
@@ -41,12 +42,12 @@ export function EcraBoasVindas() {
     return () => window.removeEventListener(EVENTO_ABRIR, abrir);
   }, []);
 
-  const primeiraVisita =
-    !vista && !caminho?.startsWith("/admin") && !caminho?.startsWith("/conta") && !caminho?.startsWith("/auth");
-  if (!pedido && !primeiraVisita) return null;
+  const abrirSozinho =
+    !comSessao && !vista && !caminho?.startsWith("/admin") && !caminho?.startsWith("/conta") && !caminho?.startsWith("/auth");
+  if (!pedido && !abrirSozinho) return null;
 
   function marcarVista() {
-    localStorage.setItem(CHAVE, "1");
+    sessionStorage.setItem(CHAVE, "1");
     window.dispatchEvent(new Event(EVENTO));
     setPedido(false);
     setPassosIos(false);
