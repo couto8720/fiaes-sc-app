@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Download, LogIn, UserPlus } from "lucide-react";
 import { pedirInstalacao, plataformaInstalar, subscrever as subscreverInstalar } from "./DicaInstalar";
 
@@ -15,9 +15,17 @@ function subscreverVista(avisar: () => void) {
 }
 const lerVista = () => localStorage.getItem(CHAVE) === "1";
 
+const EVENTO_ABRIR = "boas-vindas-abrir";
+
+/** Volta a mostrar o ecrã (botão "Entrar" do cabeçalho), mesmo que já tenha sido visto. */
+export function abrirBoasVindas() {
+  window.dispatchEvent(new Event(EVENTO_ABRIR));
+}
+
 /**
- * Ecrã de boas-vindas na primeira visita: Entrar, Criar conta ou Instalar a app.
- * Depois de escolher (ou "Continuar sem conta") não volta a aparecer neste browser.
+ * Ecrã de boas-vindas: Entrar, Criar conta ou Instalar a app.
+ * Aparece sozinho na primeira visita; depois de escolher (ou "Continuar sem conta") só volta a aparecer
+ * quando se carrega em "Entrar" no cabeçalho.
  */
 export function EcraBoasVindas() {
   const caminho = usePathname();
@@ -25,12 +33,23 @@ export function EcraBoasVindas() {
   const vista = useSyncExternalStore(subscreverVista, lerVista, () => true);
   const plataforma = useSyncExternalStore(subscreverInstalar, plataformaInstalar, () => null);
   const [passosIos, setPassosIos] = useState(false);
+  const [pedido, setPedido] = useState(false);
 
-  if (vista || caminho?.startsWith("/admin") || caminho?.startsWith("/conta") || caminho?.startsWith("/auth")) return null;
+  useEffect(() => {
+    const abrir = () => setPedido(true);
+    window.addEventListener(EVENTO_ABRIR, abrir);
+    return () => window.removeEventListener(EVENTO_ABRIR, abrir);
+  }, []);
+
+  const primeiraVisita =
+    !vista && !caminho?.startsWith("/admin") && !caminho?.startsWith("/conta") && !caminho?.startsWith("/auth");
+  if (!pedido && !primeiraVisita) return null;
 
   function marcarVista() {
     localStorage.setItem(CHAVE, "1");
     window.dispatchEvent(new Event(EVENTO));
+    setPedido(false);
+    setPassosIos(false);
   }
 
   async function instalar() {

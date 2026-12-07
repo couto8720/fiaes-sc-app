@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { LogIn, Settings, UserRound } from "lucide-react";
+import { Settings, UserRound } from "lucide-react";
 import { modoDemo, obterConfig } from "@/lib/dados";
 import { SIMBOLO_LOCAL, simboloSrc } from "@/lib/simbolo";
 import { quemEntrou } from "@/lib/sessao";
+import { BotaoEntrar } from "./BotaoEntrar";
 import { BotaoMenuSite } from "./BotaoMenuSite";
 
 const COR_HEX = /^#[0-9A-Fa-f]{6}$/;
@@ -22,13 +23,7 @@ export function CabecalhoProvisorio() {
           <img src={SIMBOLO_LOCAL} alt="Símbolo do Fiães SC" width={36} height={43} className="h-11 w-auto object-contain drop-shadow" />
           <span className="truncate pt-1 font-display text-2xl leading-none font-semibold uppercase tracking-wide">Fiães SC</span>
         </Link>
-        <Link
-          href="/conta"
-          className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-clube-texto/40 px-3 py-1.5 text-sm font-semibold hover:bg-clube-texto/10"
-        >
-          <LogIn size={16} aria-hidden />
-          Entrar
-        </Link>
+        <BotaoEntrar className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-clube-texto/40 px-3 py-1.5 text-sm font-semibold hover:bg-clube-texto/10" />
       </div>
     </header>
   );
@@ -79,13 +74,7 @@ export async function Cabecalho() {
               Conta
             </Link>
           ) : (
-            <Link
-              href="/conta"
-              className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-clube-texto/40 px-3 py-1.5 text-sm font-semibold hover:bg-clube-texto/10"
-            >
-              <LogIn size={16} aria-hidden />
-              Entrar
-            </Link>
+            <BotaoEntrar className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-clube-texto/40 px-3 py-1.5 text-sm font-semibold hover:bg-clube-texto/10" />
           )}
         </div>
       </header>
