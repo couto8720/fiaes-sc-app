@@ -6,15 +6,16 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Download, LogIn, UserPlus } from "lucide-react";
 import { pedirInstalacao, plataformaInstalar, subscrever as subscreverInstalar } from "./DicaInstalar";
 
-const CHAVE = "boas-vindas-vista";
 const EVENTO = "boas-vindas-mudou";
 
 function subscreverVista(avisar: () => void) {
   window.addEventListener(EVENTO, avisar);
   return () => window.removeEventListener(EVENTO, avisar);
 }
-// Guardado só nesta visita (sessionStorage): ao voltar a abrir o site, o ecrã aparece outra vez.
-const lerVista = () => sessionStorage.getItem(CHAVE) === "1";
+// Guardado só em memória: dentro da app (navegar entre páginas) não volta a aparecer, mas abrir o link
+// ou recarregar a página mostra-o outra vez. (sessionStorage ficava preso à aba e escondia-o.)
+let vistaNestaCarga = false;
+const lerVista = () => vistaNestaCarga;
 
 const EVENTO_ABRIR = "boas-vindas-abrir";
 
@@ -25,8 +26,8 @@ export function abrirBoasVindas() {
 
 /**
  * Ecrã de boas-vindas: Entrar, Criar conta ou Instalar a app.
- * Aparece sempre que alguém sem sessão abre o site. Depois de escolher (ou "Continuar sem conta") não volta
- * a aparecer nessa visita, a não ser que se carregue em "Entrar" no cabeçalho.
+ * Aparece sempre que alguém sem sessão abre o link do site (ou recarrega a página). Depois de escolher
+ * (ou "Continuar sem conta") não volta a aparecer ao navegar na app, a não ser com "Entrar" no cabeçalho.
  */
 export function EcraBoasVindas({ comSessao }: { comSessao: boolean }) {
   const caminho = usePathname();
@@ -47,7 +48,7 @@ export function EcraBoasVindas({ comSessao }: { comSessao: boolean }) {
   if (!pedido && !abrirSozinho) return null;
 
   function marcarVista() {
-    sessionStorage.setItem(CHAVE, "1");
+    vistaNestaCarga = true;
     window.dispatchEvent(new Event(EVENTO));
     setPedido(false);
     setPassosIos(false);
