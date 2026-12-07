@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { LogIn, Settings } from "lucide-react";
+import { LogIn, Settings, UserRound } from "lucide-react";
 import { modoDemo, obterConfig } from "@/lib/dados";
 import { SIMBOLO_LOCAL, simboloSrc } from "@/lib/simbolo";
-import { exigirSessao } from "@/lib/sessao";
+import { quemEntrou } from "@/lib/sessao";
 import { BotaoMenuSite } from "./BotaoMenuSite";
 
 const COR_HEX = /^#[0-9A-Fa-f]{6}$/;
@@ -36,7 +36,8 @@ export function CabecalhoProvisorio() {
 
 export async function Cabecalho() {
   const config = await obterConfig();
-  const sessao = await exigirSessao().catch(() => null);
+  // Antes usava exigirSessao(): com um adepto, o redirect era apanhado pelo catch e aparecia "Entrar".
+  const quem = await quemEntrou();
 
   const cores = [
     ["--cor-primaria", config.cor_primaria],
@@ -61,13 +62,21 @@ export async function Cabecalho() {
             <img src={simboloSrc(config)} alt={`Símbolo do ${config.nome_curto}`} width={36} height={43} className="h-11 w-auto object-contain drop-shadow" />
             <span className="truncate pt-1 font-display text-2xl leading-none font-semibold uppercase tracking-wide">{config.nome_curto}</span>
           </Link>
-          {sessao ? (
+          {quem === "staff" ? (
             <Link
               href="/admin/manual"
               className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-clube-texto/40 px-3 py-1.5 text-sm font-semibold hover:bg-clube-texto/10"
             >
               <Settings size={16} aria-hidden />
               Painel
+            </Link>
+          ) : quem === "conta" ? (
+            <Link
+              href="/conta"
+              className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-clube-texto/40 px-3 py-1.5 text-sm font-semibold hover:bg-clube-texto/10"
+            >
+              <UserRound size={16} aria-hidden />
+              Conta
             </Link>
           ) : (
             <Link
