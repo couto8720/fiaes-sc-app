@@ -22,7 +22,8 @@ export function CartaoEntrada({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto max-w-sm py-4">
+    // data-entrada: o MenuLateralSite esconde-se nas páginas de entrada, como no admin.
+    <div data-entrada className="mx-auto max-w-sm py-4">
       <div className="overflow-hidden rounded-3xl border border-borda bg-superficie shadow-md">
         <div className="fundo-estadio relative flex min-h-64 flex-col items-center justify-end px-6 pt-10 pb-6 text-center text-white">
           {/* Faixa amarela do clube */}

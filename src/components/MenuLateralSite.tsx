@@ -87,9 +87,9 @@ export function MenuLateralSite() {
 
   return (
     <>
-      {/* Computador (não aparece nas páginas /admin) */}
+      {/* Computador (não aparece nas páginas /admin nem nas de entrada: Entrar, Criar conta, Recuperar…) */}
       {!noAdmin && <aside
-        className={`sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 flex-col border-r border-borda bg-superficie py-4 transition-[width] duration-200 md:flex ${
+        className={`sticky top-14 hidden h-[calc(100dvh-3.5rem)] shrink-0 flex-col border-r border-borda bg-superficie py-4 transition-[width] duration-200 md:flex [body:has([data-entrada])_&]:hidden ${
           aberto ? "w-56 px-3" : "w-16 items-center px-2"
         }`}
       >
