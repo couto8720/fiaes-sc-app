@@ -3,7 +3,7 @@ import { Award, ExternalLink, History, MapPin, Star, Trophy } from "lucide-react
 import { SIMBOLO_LOCAL } from "@/lib/simbolo";
 
 export const metadata: Metadata = {
-  title: "Fiães SC",
+  title: "O clube",
   description: "Palmarés, história e certificação do Fiães Sport Clube.",
 };
 
