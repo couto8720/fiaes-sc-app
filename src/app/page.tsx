@@ -3,6 +3,7 @@ import { agora, obterConfig, obterEscaloes, obterJogos } from "@/lib/dados";
 import { PainelInicio } from "@/components/ListaJogos";
 import { Esqueleto } from "@/components/Esqueleto";
 import { DicaInstalar } from "@/components/DicaInstalar";
+import { simboloSrc } from "@/lib/simbolo";
 
 const DIA = 86_400_000;
 
@@ -30,6 +31,7 @@ async function ConteudoInicio() {
     <PainelInicio
       jogos={jogos}
       nomeClube={config.nome_curto}
+      simbolo={simboloSrc(config)}
       agora={t}
       escaloes={escaloes.map(({ slug, nome }) => ({ slug, nome }))}
     />

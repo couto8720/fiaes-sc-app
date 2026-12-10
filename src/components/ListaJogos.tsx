@@ -53,7 +53,13 @@ export function ListaJogos({ jogos, nomeClube, agora, escaloes, vazio }: Props) 
 }
 
 /** Página inicial: "Ao vivo", "Esta semana", "Próxima semana" e "Jogos anteriores" (semanas de segunda a domingo). */
-export function PainelInicio({ jogos, nomeClube, agora, escaloes }: Omit<Props, "vazio">) {
+export function PainelInicio({
+  jogos,
+  nomeClube,
+  agora,
+  escaloes,
+  simbolo,
+}: Omit<Props, "vazio"> & { /** Símbolo do clube para o cartão de destaque. */ simbolo: string }) {
   const vivos = useJogosAoVivo(jogos);
   const filtro = useFiltroEscalao();
   const meus = useMeusEscaloes();
@@ -97,7 +103,7 @@ export function PainelInicio({ jogos, nomeClube, agora, escaloes }: Omit<Props, 
   return (
     <>
       {escaloes && <FiltroEscaloes escaloes={escaloes} ativo={filtroValido} meus={Boolean(meus?.length)} />}
-      {destaque && <DestaqueJogo key={destaque.id} jogo={destaque} nomeClube={nomeClube} agora={agora} />}
+      {destaque && <DestaqueJogo key={destaque.id} jogo={destaque} nomeClube={nomeClube} simbolo={simbolo} agora={agora} />}
       {seccao("Ao vivo", Radio, g.aoVivo, "vivo")}
       {seccao("Esta semana", CalendarClock, g.estaSemana, "destaque")}
       {seccao("Próxima semana", CalendarDays, g.proximaSemana, "normal")}
