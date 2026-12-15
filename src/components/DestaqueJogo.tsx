@@ -16,7 +16,18 @@ function iniciais(nome: string) {
 }
 
 /** Cartão grande no topo da página inicial: o jogo ao vivo ou o próximo jogo. */
-export function DestaqueJogo({ jogo, nomeClube, agora }: { jogo: JogoCompleto; nomeClube: string; agora: number }) {
+export function DestaqueJogo({
+  jogo,
+  nomeClube,
+  simbolo,
+  agora,
+}: {
+  jogo: JogoCompleto;
+  nomeClube: string;
+  /** Símbolo do clube, mostrado no lugar das iniciais do lado do Fiães. */
+  simbolo: string;
+  agora: number;
+}) {
   const vivo = aoVivo(jogo.estado);
   const [casa, fora] = equipas(jogo, nomeClube);
   const temResultado = jogo.golos_clube !== null && jogo.golos_adversario !== null;
@@ -24,14 +35,17 @@ export function DestaqueJogo({ jogo, nomeClube, agora }: { jogo: JogoCompleto; n
 
   const equipa = (eq: typeof casa) => (
     <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
-      <span
-        aria-hidden
-        className={`grid h-14 w-14 place-items-center rounded-full pt-1 font-display text-2xl font-bold shadow-lg ring-2 sm:h-16 sm:w-16 ${
-          eq.eClube ? "bg-destaque text-black ring-white/70" : "bg-white/15 text-white ring-white/25"
-        }`}
-      >
-        {iniciais(eq.nome)}
-      </span>
+      {eq.eClube ? (
+        // eslint-disable-next-line @next/next/no-img-element -- pode ser um URL externo configurado no painel
+        <img src={simbolo} alt="" aria-hidden className="h-14 w-14 object-contain drop-shadow-lg sm:h-16 sm:w-16" />
+      ) : (
+        <span
+          aria-hidden
+          className="grid h-14 w-14 place-items-center rounded-full bg-white/15 pt-1 font-display text-2xl font-bold text-white shadow-lg ring-2 ring-white/25 sm:h-16 sm:w-16"
+        >
+          {iniciais(eq.nome)}
+        </span>
+      )}
       <span className={`line-clamp-2 text-sm leading-tight sm:text-base ${eq.eClube ? "font-bold" : "font-medium text-white/90"}`}>
         {eq.nome}
       </span>
