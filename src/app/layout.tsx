@@ -7,6 +7,7 @@ import { MenuLateralSite } from "@/components/MenuLateralSite";
 import { EcraBoasVindas } from "@/components/EcraBoasVindas";
 import { quemEntrou } from "@/lib/sessao";
 import { RegistarServiceWorker } from "@/components/RegistarServiceWorker";
+import { PresencaSessao } from "@/components/PresencaSessao";
 import { LGPDBanner } from "@/components/lgpd-banner";
 import "./globals.css";
 
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <BoasVindas />
         </Suspense>
         <RegistarServiceWorker />
+        <PresencaSessao />
         <LGPDBanner />
       </body>
     </html>

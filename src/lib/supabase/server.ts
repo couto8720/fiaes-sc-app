@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import type { Database } from "./database.types";
 import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 import { cookieDeSessao } from "./cookies-sessao";
+import { COOKIE_PRESENCA, OPCOES_COOKIE_PRESENCA, gravaSessao } from "../presenca";
 
 // Cliente para Server Components, Server Actions e Route Handlers.
 export async function createClient() {
@@ -20,6 +21,10 @@ export async function createClient() {
           cookiesToSet.forEach(({ name, value, options }) =>
             cookieStore.set(name, value, cookieDeSessao(options)),
           );
+          // Entrou agora (ou a sessão foi renovada numa ação da página aberta): o site está aberto.
+          if (gravaSessao(cookiesToSet)) {
+            cookieStore.set(COOKIE_PRESENCA, String(Date.now()), OPCOES_COOKIE_PRESENCA);
+          }
         } catch {
           // Chamado a partir de um Server Component: não pode escrever cookies.
           // Não faz mal, porque o proxy.ts já renova a sessão em cada pedido.
