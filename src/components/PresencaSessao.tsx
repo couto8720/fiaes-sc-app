@@ -1,17 +1,28 @@
 "use client";
 
 import { useEffect } from "react";
-import { COOKIE_PRESENCA, INTERVALO_PRESENCA_MS, OPCOES_COOKIE_PRESENCA } from "@/lib/presenca";
+import { COOKIE_PRESENCA, FOLGA_SAIDA_MS, INTERVALO_PRESENCA_MS, LIMITE_PRESENCA_MS, OPCOES_COOKIE_PRESENCA } from "@/lib/presenca";
 
 function temSessao() {
   return /(?:^|;\s*)sb-[^=]*-auth-token/.test(document.cookie);
 }
 
-function marcarPresenca() {
+function escreverPresenca(quando: number) {
   if (!temSessao()) return;
-  let texto = `${COOKIE_PRESENCA}=${Date.now()}; Path=${OPCOES_COOKIE_PRESENCA.path}; SameSite=Lax`;
+  let texto = `${COOKIE_PRESENCA}=${quando}; Path=${OPCOES_COOKIE_PRESENCA.path}; SameSite=Lax`;
   if (OPCOES_COOKIE_PRESENCA.secure) texto += "; Secure";
   document.cookie = texto;
+}
+
+function marcarPresenca() {
+  escreverPresenca(Date.now());
+}
+
+// O separador vai fechar (ou sair para outra página): a presença passa a expirar daqui a FOLGA_SAIDA_MS.
+// Se for só um recarregar ou outra página do site, a página nova renova-a logo.
+// Se houver outro separador do site aberto, renova-a quando a pessoa voltar a ele (focus/visibilitychange).
+function marcarSaida() {
+  escreverPresenca(Date.now() - LIMITE_PRESENCA_MS + FOLGA_SAIDA_MS);
 }
 
 // Enquanto este separador estiver aberto (mesmo em segundo plano), diz ao servidor que o site
@@ -28,7 +39,9 @@ export function PresencaSessao() {
     document.addEventListener("visibilitychange", aoVoltar);
     window.addEventListener("pageshow", marcarPresenca);
     window.addEventListener("focus", marcarPresenca);
+    window.addEventListener("pagehide", marcarSaida);
     return () => {
+      window.removeEventListener("pagehide", marcarSaida);
       window.clearInterval(intervalo);
       document.removeEventListener("visibilitychange", aoVoltar);
       window.removeEventListener("pageshow", marcarPresenca);
