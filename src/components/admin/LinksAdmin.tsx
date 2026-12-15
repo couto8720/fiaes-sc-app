@@ -16,6 +16,7 @@ export function LinksAdmin({ superAdmin }: { superAdmin: boolean }) {
           { href: "/admin/escaloes", rotulo: "Escalões" },
           { href: "/admin/utilizadores", rotulo: "Utilizadores" },
           { href: "/admin/clube", rotulo: "Clube" },
+          { href: "/admin/suporte", rotulo: "Suporte" },
         ]
       : []),
     { href: "/", rotulo: "Ver site ↗" },

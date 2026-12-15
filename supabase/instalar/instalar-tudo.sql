@@ -1216,6 +1216,39 @@ alter table public.perfis drop constraint if exists perfis_id_fkey;
 alter table public.perfis
   add constraint perfis_id_fkey foreign key (id) references auth.users (id) on delete cascade;
 
+-- ===== 20261215120000_mensagens_suporte.sql =====
+-- Mensagens de suporte enviadas pelo site (/suporte): problemas, sugestões e pedidos de ajuda.
+-- Qualquer visitante pode enviar, mas só pelo servidor (ação da página, com limite de envios):
+-- anon e authenticated não escrevem diretamente na tabela. Só o super-admin lê, marca e apaga.
+
+create table public.mensagens_suporte (
+  id          uuid primary key default gen_random_uuid(),
+  tipo        text not null check (tipo in ('problema', 'sugestao', 'ajuda')),
+  mensagem    text not null check (char_length(btrim(mensagem)) between 10 and 2000),
+  email       text check (email is null or (char_length(email) <= 254 and email like '%_@_%')),
+  -- Conta de quem enviou, se tinha sessão iniciada (fica a null se a conta for apagada).
+  user_id     uuid references auth.users (id) on delete set null,
+  resolvida   boolean not null default false,
+  criada_em   timestamptz not null default now()
+);
+
+create index mensagens_suporte_criada_em_idx on public.mensagens_suporte (criada_em desc);
+
+alter table public.mensagens_suporte enable row level security;
+
+revoke all on public.mensagens_suporte from anon, authenticated;
+grant select, update, delete on public.mensagens_suporte to authenticated;
+grant all on public.mensagens_suporte to service_role;
+
+create policy "super-admin lê mensagens de suporte" on public.mensagens_suporte
+  for select to authenticated using (public.is_super_admin());
+
+create policy "super-admin marca mensagens de suporte" on public.mensagens_suporte
+  for update to authenticated using (public.is_super_admin()) with check (public.is_super_admin());
+
+create policy "super-admin apaga mensagens de suporte" on public.mensagens_suporte
+  for delete to authenticated using (public.is_super_admin());
+
 -- ===== Registo das migrações (para a CLI do Supabase saber o que já está aplicado) =====
 create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
@@ -1250,4 +1283,5 @@ insert into supabase_migrations.schema_migrations (version, name, statements) va
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121220000', 'limpeza_automatica', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121230000', 'repor_policies_perfis', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261203120000', 'repor_ligacao_perfis_auth', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261215120000', 'mensagens_suporte', '{}') on conflict (version) do nothing;
 notify pgrst, 'reload schema';

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isoParaLisboa, lisboaParaISO } from "../src/lib/datas.ts";
-import { destinoSeguro, validarPerfilAdepto, mensagemErroPalavraPasse, slugificar, validarClassificacao, validarClube, validarConvite, validarEscalao, validarJogo, validarLocal, validarPalavraPasse } from "../src/lib/validacao.ts";
+import { destinoSeguro, validarPerfilAdepto, mensagemErroPalavraPasse, slugificar, validarClassificacao, validarClube, validarConvite, validarEscalao, validarJogo, validarLocal, validarPalavraPasse, validarSuporte } from "../src/lib/validacao.ts";
 
 const linhaC = (posicao: number, equipa: string, extra = {}) => ({
   posicao, equipa, e_o_clube: false, jogos: 5, vitorias: 3, empates: 1, derrotas: 1,
@@ -168,4 +168,15 @@ test("registo: só aceita quem já fez 13 anos; datas inválidas ou no futuro s�
   assert.match(validarIdadeMinima("", hoje)!, /Indica/);
   assert.match(validarIdadeMinima("2010-02-30", hoje)!, /não é válida/);
   assert.match(validarIdadeMinima("2030-01-01", hoje)!, /não é válida/);
+});
+
+test("suporte: tipo, mensagem e email opcional", () => {
+  const r = validarSuporte({ tipo: "sugestao", mensagem: "  Podiam mostrar os marcadores.  ", email: "" });
+  assert.ok(r.ok);
+  assert.deepEqual(r.dados, { tipo: "sugestao", mensagem: "Podiam mostrar os marcadores.", email: null });
+  const mau = validarSuporte({ tipo: "outro", mensagem: "curta", email: "nao-e-email" });
+  assert.ok(!mau.ok);
+  assert.deepEqual(Object.keys(mau.erros).sort(), ["email", "mensagem", "tipo"]);
+  assert.ok(!validarSuporte({ tipo: "ajuda", mensagem: "x".repeat(2001) }).ok);
+  assert.ok(validarSuporte({ tipo: "problema", mensagem: "O calendário não abre.", email: "a@b.pt" }).ok);
 });

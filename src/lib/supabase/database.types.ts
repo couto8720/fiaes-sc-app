@@ -729,6 +729,37 @@ export type Database = {
         }
         Relationships: []
       }
+      mensagens_suporte: {
+        Row: {
+          criada_em: string
+          email: string | null
+          id: string
+          mensagem: string
+          resolvida: boolean
+          tipo: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          criada_em?: string
+          email?: string | null
+          id?: string
+          mensagem: string
+          resolvida?: boolean
+          tipo: string
+          user_id?: string | null
+        }
+        Update: {
+          criada_em?: string
+          email?: string | null
+          id?: string
+          mensagem?: string
+          resolvida?: boolean
+          tipo?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       perfis: {
         Row: {
           ativo: boolean
@@ -1241,6 +1272,7 @@ export type Perfil = Linha<"perfis">;
 export type GoloLinha = Linha<"golos">;
 export type ExpulsaoLinha = Linha<"expulsoes">;
 export type Adepto = Linha<"adeptos">;
+export type MensagemSuporte = Linha<"mensagens_suporte">;
 export type Torneio = Linha<"torneios">;
 export type EquipaTorneio = Linha<"equipas_torneio">;
 export type JogoTorneio = Linha<"jogos_torneio">;

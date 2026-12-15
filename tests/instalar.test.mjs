@@ -43,7 +43,7 @@ test("instalar-tudo.sql corre do zero e regista as migrações", async () => {
   assert.deepEqual(tabelas.rows.map((r) => r.table_name), [
     "adeptos", "apuramentos_torneio", "audit_logs", "classificacoes", "clube_config", "confrontos_diretos",
     "criterios_torneio", "equipas_torneio", "escaloes", "expulsoes", "fases_torneio", "golos", "jogos",
-    "jogos_torneio", "locais", "perfis", "perfis_escaloes", "rate_limits", "regras_qualificacao_torneio",
+    "jogos_torneio", "locais", "mensagens_suporte", "perfis", "perfis_escaloes", "rate_limits", "regras_qualificacao_torneio",
     "torneios", "webhook_logs", "webhooks",
   ]);
 

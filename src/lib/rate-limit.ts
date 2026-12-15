@@ -16,6 +16,7 @@ const ENDPOINT_LIMITS: Record<string, RateLimitConfig> = {
   "api": { window: 60 * 1000, max: 100 }, // 100 requests per minute
   "tournament-create": { window: 60 * 60 * 1000, max: 50 }, // 50 per hour
   "game-update": { window: 60 * 1000, max: 300 }, // 300 per minute
+  "suporte": { window: 60 * 60 * 1000, max: 5 }, // 5 mensagens de suporte por hora
 };
 
 export async function checkRateLimit(

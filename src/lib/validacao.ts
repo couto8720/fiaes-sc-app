@@ -346,3 +346,26 @@ export function validarIdadeMinima(dataNascimento: string | undefined | null, ho
   const idade = hA - ano - (hM < mes || (hM === mes && hD < dia) ? 1 : 0);
   return idade < IDADE_MINIMA ? `Precisas de ter pelo menos ${IDADE_MINIMA} anos para criar conta.` : null;
 }
+
+// ---------- Suporte (/suporte) ----------
+
+export const TIPOS_SUPORTE = [
+  { valor: "problema", rotulo: "Problema" },
+  { valor: "sugestao", rotulo: "Sugestão" },
+  { valor: "ajuda", rotulo: "Pedido de ajuda" },
+] as const;
+export type TipoSuporte = (typeof TIPOS_SUPORTE)[number]["valor"];
+
+export type DadosSuporte = { tipo: TipoSuporte; mensagem: string; email: string | null };
+
+export function validarSuporte(c: Campos): Resultado<DadosSuporte> {
+  const erros: Erros = {};
+  const tipo = texto(c.tipo) as TipoSuporte;
+  if (!TIPOS_SUPORTE.some((t) => t.valor === tipo)) erros.tipo = "Escolhe o tipo de mensagem.";
+  const mensagem = texto(c.mensagem).replace(/\r\n/g, "\n");
+  if (mensagem.length < 10) erros.mensagem = "Escreve a mensagem (pelo menos 10 caracteres).";
+  else if (mensagem.length > 2000) erros.mensagem = "Máximo de 2000 caracteres.";
+  const email = opcional(c.email);
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) erros.email = "Esse email não é válido.";
+  return Object.keys(erros).length ? { ok: false, erros } : { ok: true, dados: { tipo, mensagem, email } };
+}
