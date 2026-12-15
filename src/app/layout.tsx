@@ -52,6 +52,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/privacidade" className="font-semibold hover:underline">
               Privacidade
             </Link>
+            <span aria-hidden> · </span>
+            <Link href="/suporte" className="font-semibold hover:underline">
+              Suporte
+            </Link>
             <span aria-hidden> · </span>© Fiães Sport Clube
           </footer>
           </main>

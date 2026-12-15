@@ -378,3 +378,21 @@ test("apagar conta: o adepto apaga só a sua; o staff e o público não podem", 
 test("cor do clube tem de ser hexadecimal", async () => {
   await assert.rejects(como(U.super, "update public.clube_config set cor_primaria = 'azul'"));
 });
+
+test("mensagens de suporte: só o servidor cria; só o super-admin lê, marca e apaga", async () => {
+  const sql = "insert into public.mensagens_suporte (tipo, mensagem) values ('sugestao', 'Uma sugestão de teste')";
+  await assert.rejects(como("anon", sql), /permission denied/);
+  await assert.rejects(como(U.treinador13, sql), /permission denied/);
+  await db.exec(sql); // o servidor (service_role / dono) pode
+  await assert.rejects(db.exec("insert into public.mensagens_suporte (tipo, mensagem) values ('outro', 'Mensagem com tipo errado')"));
+  await assert.rejects(db.exec("insert into public.mensagens_suporte (tipo, mensagem) values ('ajuda', 'curta')"));
+
+  await assert.rejects(como("anon", "select * from public.mensagens_suporte"), /permission denied/);
+  assert.equal((await como(U.treinador13, "select * from public.mensagens_suporte")).rows.length, 0);
+  assert.equal((await como(U.treinador13, "update public.mensagens_suporte set resolvida = true")).affectedRows, 0);
+  assert.equal((await como(U.inativo, "select * from public.mensagens_suporte")).rows.length, 0);
+
+  assert.equal((await como(U.super, "select * from public.mensagens_suporte")).rows.length, 1);
+  assert.equal((await como(U.super, "update public.mensagens_suporte set resolvida = true")).affectedRows, 1);
+  assert.equal((await como(U.super, "delete from public.mensagens_suporte")).affectedRows, 1);
+});
