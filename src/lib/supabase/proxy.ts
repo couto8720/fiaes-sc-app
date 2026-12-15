@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigurado } from "./env";
+import { cookieDeSessao } from "./cookies-sessao";
 import { APP_PRIVADA, caminhoLivre } from "../acesso";
 
 // Com a app privada, o papel é lido com a chave secreta (como em lib/sessao.ts), pelo id já validado em getClaims().
@@ -30,7 +31,7 @@ export async function atualizarSessao(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options),
+          response.cookies.set(name, value, cookieDeSessao(options)),
         );
         Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
       },

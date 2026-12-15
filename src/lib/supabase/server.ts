@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
 import { SUPABASE_KEY, SUPABASE_URL } from "./env";
+import { cookieDeSessao } from "./cookies-sessao";
 
 // Cliente para Server Components, Server Actions e Route Handlers.
 export async function createClient() {
@@ -17,7 +18,7 @@ export async function createClient() {
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options),
+            cookieStore.set(name, value, cookieDeSessao(options)),
           );
         } catch {
           // Chamado a partir de um Server Component: não pode escrever cookies.
