@@ -2,6 +2,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "./database.types";
 import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 import { cookieDeSessao } from "./cookies-sessao";
+import { COOKIE_PRESENCA, OPCOES_COOKIE_PRESENCA, gravaSessao } from "../presenca";
 
 type Opcoes = {
   path?: string;
@@ -43,6 +44,10 @@ export function createClient() {
         cookiesToSet.forEach(({ name, value, options }) =>
           escreverCookie(name, value, cookieDeSessao(options as Opcoes)),
         );
+        // Ex.: aceitar um convite entra na conta aqui no browser, com a página aberta.
+        if (gravaSessao(cookiesToSet)) {
+          escreverCookie(COOKIE_PRESENCA, String(Date.now()), OPCOES_COOKIE_PRESENCA);
+        }
       },
     },
   });
