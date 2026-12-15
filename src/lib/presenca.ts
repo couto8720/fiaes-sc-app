@@ -8,6 +8,9 @@ export const COOKIE_PRESENCA = "fiaes-presenca";
 export const INTERVALO_PRESENCA_MS = 30_000;
 // Folga para os separadores em segundo plano, onde o browser só corre temporizadores uma vez por minuto.
 export const LIMITE_PRESENCA_MS = 2 * 60_000;
+// Ao fechar o separador (pagehide), a presença fica a valer só mais isto: chega para um recarregar
+// ou para abrir outra página do site, mas quem fechar o site e voltar depois já não tem sessão.
+export const FOLGA_SAIDA_MS = 10_000;
 
 export const OPCOES_COOKIE_PRESENCA = {
   path: "/",
