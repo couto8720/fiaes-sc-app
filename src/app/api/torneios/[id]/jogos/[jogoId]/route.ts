@@ -14,7 +14,28 @@ export async function PUT(
     const supabase = await createClient();
     const body = await req.json();
 
-    const { golos_equipa_1, golos_equipa_2, estado, data_hora, local_id } = body;
+    const { golos_equipa_1, golos_equipa_2, estado, data_hora, local_id, equipa_1_id, equipa_2_id } = body;
+
+    // Troca das equipas do jogo (opcional): têm de ser 2 equipas diferentes deste torneio.
+    const equipas: { equipa_1_id?: string; equipa_2_id?: string } = {};
+    if (equipa_1_id !== undefined || equipa_2_id !== undefined) {
+      if (typeof equipa_1_id !== "string" || typeof equipa_2_id !== "string" || !equipa_1_id || !equipa_2_id) {
+        return NextResponse.json({ error: "Escolha as duas equipas do jogo" }, { status: 400 });
+      }
+      if (equipa_1_id === equipa_2_id) {
+        return NextResponse.json({ error: "Uma equipa não pode jogar contra si própria" }, { status: 400 });
+      }
+      const { data: doTorneio } = await supabase
+        .from("equipas_torneio")
+        .select("id")
+        .eq("torneio_id", id)
+        .in("id", [equipa_1_id, equipa_2_id]);
+      if ((doTorneio ?? []).length !== 2) {
+        return NextResponse.json({ error: "As equipas escolhidas não pertencem a este torneio" }, { status: 400 });
+      }
+      equipas.equipa_1_id = equipa_1_id;
+      equipas.equipa_2_id = equipa_2_id;
+    }
 
     let finalLocalId = local_id;
 
@@ -49,6 +70,7 @@ export async function PUT(
     const { error: erroAtualizar } = await supabase
       .from("jogos_torneio")
       .update({
+        ...equipas,
         golos_equipa_1,
         golos_equipa_2,
         data_hora,

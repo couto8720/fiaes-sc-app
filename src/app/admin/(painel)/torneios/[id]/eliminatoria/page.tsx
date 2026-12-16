@@ -49,6 +49,13 @@ export default async function PaginaEliminatoria({ params }: { params: Promise<{
     .select("*, equipa:equipa_id(id, nome)")
     .eq("torneio_id", id);
 
+  // Equipas do torneio (para trocar as equipas de um jogo)
+  const { data: equipasTorneio } = await supabase
+    .from("equipas_torneio")
+    .select("id, nome")
+    .eq("torneio_id", id)
+    .order("nome");
+
   // Buscar locais
   const { data: locais } = await supabase
     .from("locais")
@@ -87,6 +94,7 @@ export default async function PaginaEliminatoria({ params }: { params: Promise<{
             torneioId={id}
             jogos={(jogos || [])}
             apuramentos={(apuramentos || [])}
+            equipas={equipasTorneio || []}
             mapLocais={mapLocais}
           />
           <Classificacao jogos={(jogos || [])} />

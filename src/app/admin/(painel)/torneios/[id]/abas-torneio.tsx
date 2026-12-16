@@ -51,7 +51,7 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
   const [carregandoGerar, setCarregandoGerar] = useState(false);
   const [erroGerar, setErroGerar] = useState("");
   const [jogoEditando, setJogoEditando] = useState<string | null>(null);
-  const [jogoValores, setJogoValores] = useState<Record<string, { golos1: string; golos2: string; dataHora: string; localId: string }>>({});
+  const [jogoValores, setJogoValores] = useState<Record<string, { golos1: string; golos2: string; dataHora: string; localId: string; equipa1: string; equipa2: string }>>({});
 
   // Calcular estatísticas das equipas baseado nos jogos realizados
   function calcularEstatisticasEquipas(equipas: Equipa[], jogos: Jogo[]): Record<string, Equipa> {
@@ -106,6 +106,16 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
   }
 
   const equipasComEstatisticas = calcularEstatisticasEquipas(equipas, jogos);
+
+  // Equipas que se podem escolher num jogo: as do grupo do jogo; nas fases sem equipas próprias
+  // (eliminatória), todas as do torneio. Ordem alfabética.
+  function equipasDoJogo(jogo: Jogo) {
+    const doGrupo = equipas.filter(
+      (e) => e.fase_torneio_id === jogo.fase_torneio_id || e.id === jogo.equipa_1_id || e.id === jogo.equipa_2_id
+    );
+    const proprias = doGrupo.some((e) => e.fase_torneio_id === jogo.fase_torneio_id);
+    return [...(proprias ? doGrupo : equipas)].sort((a, b) => a.nome.localeCompare(b.nome));
+  }
 
   // Mapeamento invertido: nome do local -> id
   const mapLocaisInvertido = Object.entries(mapLocais).reduce(
@@ -199,10 +209,16 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
       // Converter nome do local para ID
       const localId = valores.localId ? mapLocaisInvertido[valores.localId] : null;
 
+      if (valores.equipa1 && valores.equipa1 === valores.equipa2) {
+        throw new Error("Uma equipa não pode jogar contra si própria");
+      }
+
       const res = await fetch(`/api/torneios/${torneioId}/jogos/${jogoId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          equipa_1_id: valores.equipa1,
+          equipa_2_id: valores.equipa2,
           golos_equipa_1: valores.golos1 ? parseInt(valores.golos1) : null,
           golos_equipa_2: valores.golos2 ? parseInt(valores.golos2) : null,
           data_hora: valores.dataHora || null,
@@ -447,7 +463,23 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
                           </div>
                           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                             <div className="flex-1 text-center sm:text-right">
-                              <p className="font-semibold">{mapEquipas[jogo.equipa_1_id] || "?"}</p>
+                              {jogoEditando === jogo.id ? (
+                                <select
+                                  aria-label="Equipa 1"
+                                  className="h-8 w-full rounded border border-borda bg-fundo px-2 text-sm font-semibold"
+                                  value={jogoValores[jogo.id]?.equipa1 ?? jogo.equipa_1_id}
+                                  onChange={(e) => setJogoValores({
+                                    ...jogoValores,
+                                    [jogo.id]: { ...jogoValores[jogo.id], equipa1: e.target.value }
+                                  })}
+                                >
+                                  {equipasDoJogo(jogo).map((e) => (
+                                    <option key={e.id} value={e.id}>{e.nome}</option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <p className="font-semibold">{mapEquipas[jogo.equipa_1_id] || "?"}</p>
+                              )}
                             </div>
                             <div className="flex items-center gap-3">
                               {jogoEditando === jogo.id ? (
@@ -487,7 +519,23 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
                               )}
                             </div>
                             <div className="flex-1 text-center sm:text-left">
-                              <p className="font-semibold">{mapEquipas[jogo.equipa_2_id] || "?"}</p>
+                              {jogoEditando === jogo.id ? (
+                                <select
+                                  aria-label="Equipa 2"
+                                  className="h-8 w-full rounded border border-borda bg-fundo px-2 text-sm font-semibold"
+                                  value={jogoValores[jogo.id]?.equipa2 ?? jogo.equipa_2_id}
+                                  onChange={(e) => setJogoValores({
+                                    ...jogoValores,
+                                    [jogo.id]: { ...jogoValores[jogo.id], equipa2: e.target.value }
+                                  })}
+                                >
+                                  {equipasDoJogo(jogo).map((e) => (
+                                    <option key={e.id} value={e.id}>{e.nome}</option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <p className="font-semibold">{mapEquipas[jogo.equipa_2_id] || "?"}</p>
+                              )}
                             </div>
                           </div>
                           {jogoEditando === jogo.id && (
@@ -500,7 +548,7 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
                                     className="w-full h-8 mt-1 rounded border border-borda bg-fundo px-2 text-sm"
                                     value={jogoValores[jogo.id]?.dataHora || (jogo.data_hora ? jogo.data_hora.slice(0, 16) : "")}
                                     onChange={(e) => {
-                                      const valores = jogoValores[jogo.id] || { golos1: "", golos2: "", dataHora: "", localId: "" };
+                                      const valores = jogoValores[jogo.id] || { golos1: "", golos2: "", dataHora: "", localId: "", equipa1: jogo.equipa_1_id, equipa2: jogo.equipa_2_id };
                                       setJogoValores({
                                         ...jogoValores,
                                         [jogo.id]: { ...valores, dataHora: e.target.value }
@@ -514,7 +562,7 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
                                     className="w-full h-8 mt-1 rounded border border-borda bg-fundo px-2 text-sm"
                                     value={jogoValores[jogo.id]?.localId || (jogo.local_id && mapLocais[jogo.local_id] ? mapLocais[jogo.local_id] : "")}
                                     onChange={(e) => {
-                                      const valores = jogoValores[jogo.id] || { golos1: "", golos2: "", dataHora: "", localId: "" };
+                                      const valores = jogoValores[jogo.id] || { golos1: "", golos2: "", dataHora: "", localId: "", equipa1: jogo.equipa_1_id, equipa2: jogo.equipa_2_id };
                                       setJogoValores({
                                         ...jogoValores,
                                         [jogo.id]: { ...valores, localId: e.target.value }
@@ -554,13 +602,15 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
                                     golos1: (jogo.golos_equipa_1 ?? "").toString(),
                                     golos2: (jogo.golos_equipa_2 ?? "").toString(),
                                     dataHora: jogo.data_hora || "",
-                                    localId: (jogo.local_id && mapLocais[jogo.local_id] ? mapLocais[jogo.local_id] : "")
+                                    localId: (jogo.local_id && mapLocais[jogo.local_id] ? mapLocais[jogo.local_id] : ""),
+                                    equipa1: jogo.equipa_1_id,
+                                    equipa2: jogo.equipa_2_id,
                                   }
                                 });
                               }}
                               className="mt-3 w-full rounded bg-clube/10 px-3 py-2 text-sm font-semibold text-clube hover:bg-clube/20"
                             >
-                              ✏️ Editar Resultado
+                              ✏️ Editar Jogo
                             </button>
                           )}
                         </div>

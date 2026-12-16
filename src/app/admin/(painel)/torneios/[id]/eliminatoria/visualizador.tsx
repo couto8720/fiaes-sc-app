@@ -33,22 +33,24 @@ interface VisualizadorEliminatoriaProps {
   torneioId: string;
   jogos: Jogo[];
   apuramentos: Apuramento[];
+  equipas: Equipa[];
   mapLocais?: Record<string, string>;
 }
 
-type Valores = { g1: string; g2: string; dataHora: string; localId: string };
+type Valores = { g1: string; g2: string; dataHora: string; localId: string; equipa1: string; equipa2: string };
 
 export function VisualizadorEliminatoria({
   torneioId,
   jogos,
   apuramentos,
+  equipas,
   mapLocais = {},
 }: VisualizadorEliminatoriaProps) {
   const router = useRouter();
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
   const [jogoEditando, setJogoEditando] = useState<string | null>(null);
-  const [valores, setValores] = useState<Valores>({ g1: "", g2: "", dataHora: "", localId: "" });
+  const [valores, setValores] = useState<Valores>({ g1: "", g2: "", dataHora: "", localId: "", equipa1: "", equipa2: "" });
 
   const { meias, cruzamentos, final, terceiro, quinto, setimo } = identificarJogos(jogos);
   const rodada1 = [...meias, ...cruzamentos];
@@ -79,13 +81,16 @@ export function VisualizadorEliminatoria({
     setCarregando(true);
     setErro("");
     try {
+      if (valores.equipa1 === valores.equipa2) throw new Error("Uma equipa não pode jogar contra si própria");
       const res = await fetch(`/api/torneios/${torneioId}/jogos/${jogoId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          golos_equipa_1: parseInt(valores.g1),
-          golos_equipa_2: parseInt(valores.g2),
-          estado: "final",
+          equipa_1_id: valores.equipa1,
+          equipa_2_id: valores.equipa2,
+          golos_equipa_1: valores.g1 === "" ? null : parseInt(valores.g1),
+          golos_equipa_2: valores.g2 === "" ? null : parseInt(valores.g2),
+          estado: valores.g1 === "" || valores.g2 === "" ? "agendado" : "final",
           data_hora: valores.dataHora || null,
           local_id: valores.localId || null,
         }),
@@ -110,6 +115,8 @@ export function VisualizadorEliminatoria({
       g2: jogo.golos_equipa_2?.toString() ?? "",
       dataHora: jogo.data_hora ? jogo.data_hora.slice(0, 16) : "",
       localId: jogo.local_id ?? "",
+      equipa1: jogo.equipa_1_id ?? "",
+      equipa2: jogo.equipa_2_id ?? "",
     });
   }
 
@@ -124,6 +131,7 @@ export function VisualizadorEliminatoria({
       valores={valores}
       carregando={carregando}
       mapLocais={mapLocais}
+      equipas={equipas}
       aoMudar={setValores}
       aoEditar={() => iniciarEdicao(jogo)}
       aoGuardar={() => guardarResultado(jogo.id)}
@@ -224,6 +232,7 @@ function CartaoJogo({
   valores,
   carregando,
   mapLocais,
+  equipas,
   aoMudar,
   aoEditar,
   aoGuardar,
@@ -237,6 +246,7 @@ function CartaoJogo({
   valores: Valores;
   carregando: boolean;
   mapLocais: Record<string, string>;
+  equipas: Equipa[];
   aoMudar: (v: Valores) => void;
   aoEditar: () => void;
   aoGuardar: () => void;
@@ -250,6 +260,19 @@ function CartaoJogo({
       value={valores[chave]}
       onChange={(e) => aoMudar({ ...valores, [chave]: e.target.value })}
     />
+  );
+
+  const campoEquipa = (chave: "equipa1" | "equipa2", rotulo: string) => (
+    <select
+      aria-label={rotulo}
+      className="h-9 flex-1 rounded-lg border border-borda bg-fundo px-2 text-sm font-semibold"
+      value={valores[chave]}
+      onChange={(e) => aoMudar({ ...valores, [chave]: e.target.value })}
+    >
+      {equipas.map((e) => (
+        <option key={e.id} value={e.id}>{e.nome}</option>
+      ))}
+    </select>
   );
 
   return (
@@ -267,7 +290,7 @@ function CartaoJogo({
         </div>
       )}
       <div className="flex items-center gap-6">
-        <p className="flex-1 font-semibold">{nome1}</p>
+        {editando ? campoEquipa("equipa1", "Equipa 1") : <p className="flex-1 font-semibold">{nome1}</p>}
 
         {editando ? (
           <div className="flex gap-2">
@@ -281,7 +304,7 @@ function CartaoJogo({
           </div>
         )}
 
-        <p className="flex-1 text-right font-semibold">{nome2}</p>
+        {editando ? campoEquipa("equipa2", "Equipa 2") : <p className="flex-1 text-right font-semibold">{nome2}</p>}
 
         {editando ? (
           <div className="flex flex-col gap-2">
@@ -330,7 +353,7 @@ function CartaoJogo({
             onClick={aoEditar}
             className="rounded-lg bg-clube/10 px-3 py-2 text-sm font-semibold text-clube transition-colors hover:bg-clube/20"
           >
-            ✏️ Resultado
+            ✏️ Editar
           </button>
         )}
       </div>
