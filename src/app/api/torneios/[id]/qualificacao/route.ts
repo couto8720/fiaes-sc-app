@@ -1,6 +1,7 @@
 import { sessaoStaffApi } from "@/lib/sessao";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { ordenarClassificacao } from "@/lib/desempateTorneio";
 
 interface Regra {
   id?: string;
@@ -165,7 +166,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         }
 
         // Calcular pontos das equipas
-        const equipasPontos: Record<string, { id: string; nome: string; pontos: number; saldo: number }> = {};
+        const equipasPontos: Record<string, { id: string; nome: string; pontos: number; gm: number; gs: number }> = {};
 
         for (const jogo of jogosGrupo) {
           if (
@@ -189,14 +190,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           const g2 = jogo.golos_equipa_2;
 
           if (!equipasPontos[equipa1.id]) {
-            equipasPontos[equipa1.id] = { id: equipa1.id, nome: equipa1.nome, pontos: 0, saldo: 0 };
+            equipasPontos[equipa1.id] = { id: equipa1.id, nome: equipa1.nome, pontos: 0, gm: 0, gs: 0 };
           }
           if (!equipasPontos[equipa2.id]) {
-            equipasPontos[equipa2.id] = { id: equipa2.id, nome: equipa2.nome, pontos: 0, saldo: 0 };
+            equipasPontos[equipa2.id] = { id: equipa2.id, nome: equipa2.nome, pontos: 0, gm: 0, gs: 0 };
           }
 
-          equipasPontos[equipa1.id].saldo += g1 - g2;
-          equipasPontos[equipa2.id].saldo += g2 - g1;
+          equipasPontos[equipa1.id].gm += g1;
+          equipasPontos[equipa1.id].gs += g2;
+          equipasPontos[equipa2.id].gm += g2;
+          equipasPontos[equipa2.id].gs += g1;
 
           if (g1 > g2) {
             equipasPontos[equipa1.id].pontos += torneio.vitoria_pontos || 3;
@@ -219,15 +222,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         if (todasEquipas) {
           for (const equipa of todasEquipas) {
             if (!equipasPontos[equipa.id]) {
-              equipasPontos[equipa.id] = { id: equipa.id, nome: equipa.nome, pontos: 0, saldo: 0 };
+              equipasPontos[equipa.id] = { id: equipa.id, nome: equipa.nome, pontos: 0, gm: 0, gs: 0 };
             }
           }
         }
 
-        // Ordenar equipas por pontos e saldo
-        const equipasOrdenadas = Object.values(equipasPontos).sort((a, b) => {
-          if (b.pontos !== a.pontos) return b.pontos - a.pontos;
-          return b.saldo - a.saldo;
+        // Pontos; empate: confronto direto, diferença de golos, golos marcados
+        const equipasOrdenadas = ordenarClassificacao(Object.values(equipasPontos), jogosGrupo, {
+          vitoria: torneio.vitoria_pontos || 3,
+          empate: torneio.empate_pontos || 1,
+          derrota: 0,
         });
 
         console.log("🏆 Equipas ordenadas para grupo:", equipasOrdenadas.map(e => `${e.nome} (${e.pontos}pts)`));
