@@ -3,6 +3,7 @@ import type { Torneio, EquipaTorneio, JogoTorneio, FaseTorneio } from "@/lib/sup
 
 import { useState } from "react";
 import { Info, Zap, Trophy } from "lucide-react";
+import { ordenarClassificacao } from "@/lib/desempateTorneio";
 
 export function TabsTorneioCliente({
   torneio,
@@ -101,10 +102,10 @@ export function TabsTorneioCliente({
               });
 
               // Calcular estatísticas baseado nos jogos
-              const stats = new Map<string, { jogos: number; vitorias: number; empates: number; derrotas: number; pontos: number; }>();
+              const stats = new Map<string, { jogos: number; vitorias: number; empates: number; derrotas: number; pontos: number; gm: number; gs: number; }>();
 
               equipasDoGrupo.forEach((equipa) => {
-                stats.set(equipa.id, { jogos: 0, vitorias: 0, empates: 0, derrotas: 0, pontos: 0 });
+                stats.set(equipa.id, { jogos: 0, vitorias: 0, empates: 0, derrotas: 0, pontos: 0, gm: 0, gs: 0 });
               });
 
               jogosFases.grupos.forEach((jogo) => {
@@ -122,6 +123,8 @@ export function TabsTorneioCliente({
                     const stat1 = stats.get(jogo.equipa_1_id)!;
                     stat1.jogos++;
                     if (temResultado) {
+                      stat1.gm += jogo.golos_equipa_1;
+                      stat1.gs += jogo.golos_equipa_2;
                       if (jogo.golos_equipa_1 > jogo.golos_equipa_2) {
                         stat1.vitorias++;
                         stat1.pontos += 3;
@@ -138,6 +141,8 @@ export function TabsTorneioCliente({
                     const stat2 = stats.get(jogo.equipa_2_id)!;
                     stat2.jogos++;
                     if (temResultado) {
+                      stat2.gm += jogo.golos_equipa_2;
+                      stat2.gs += jogo.golos_equipa_1;
                       if (jogo.golos_equipa_2 > jogo.golos_equipa_1) {
                         stat2.vitorias++;
                         stat2.pontos += 3;
@@ -152,15 +157,14 @@ export function TabsTorneioCliente({
                 }
               });
 
-              const equipasComStats = equipasDoGrupo
-                .map((equipa) => ({
+              // Pontos; empate: confronto direto, diferença de golos, golos marcados
+              const equipasComStats = ordenarClassificacao(
+                equipasDoGrupo.map((equipa) => ({
                   ...equipa,
                   ...stats.get(equipa.id)!,
-                }))
-                .sort((a, b) => {
-                  if (b.pontos !== a.pontos) return b.pontos - a.pontos;
-                  return (a.nome || "").localeCompare(b.nome || "");
-                });
+                })),
+                jogosFases.grupos,
+              );
 
               return (
                 <div key={grupo} className="space-y-3">

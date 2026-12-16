@@ -2,6 +2,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { sessaoStaffApi } from "@/lib/sessao";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { ordenarClassificacao } from "@/lib/desempateTorneio";
 
 export async function POST(
   req: NextRequest,
@@ -97,17 +98,16 @@ export async function POST(
         };
       });
 
-      // Ordenar por pontos, diferença de golos, golos marcados
-      estatisticas.sort((a, b) => {
-        if (b.pontos !== a.pontos) return b.pontos - a.pontos;
-        if (b.dg !== a.dg) return b.dg - a.dg;
-        return b.gm - a.gm;
-      });
+      // Pontos; empate: confronto direto, diferença de golos, golos marcados
+      const classificacao = ordenarClassificacao(
+        estatisticas,
+        (jogos || []).filter((j) => j.fase_torneio_id === fase.id),
+      );
 
       // 5. Aplicar regras de qualificação
       for (const regra of regras) {
         const posicoes = (regra.posicoes as number[] | null) ?? [];
-        const equipasQualificadas = estatisticas
+        const equipasQualificadas = classificacao
           .filter((e, idx) => posicoes.includes(idx + 1))
           .slice(0, regra.num_equipas);
 

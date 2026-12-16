@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ordenarClassificacao } from "@/lib/desempateTorneio";
 
 interface Fase {
   id: string;
@@ -149,14 +150,13 @@ export function VisualizadorQualificacao({
       };
     });
 
-    // Ordenar por pontos, diferença de golos, golos marcados
-    classificacao.sort((a, b) => {
-      if (b.pontos !== a.pontos) return b.pontos - a.pontos;
-      if (b.dg !== a.dg) return b.dg - a.dg;
-      return b.gm - a.gm;
-    });
+    // Pontos; empate: confronto direto, diferença de golos, golos marcados
+    const ordenada = ordenarClassificacao(
+      classificacao.map((l) => ({ ...l, id: l.equipa.id, nome: l.equipa.nome })),
+      jogos,
+    );
 
-    return { fase, classificacao };
+    return { fase, classificacao: ordenada };
   });
 
   return (
