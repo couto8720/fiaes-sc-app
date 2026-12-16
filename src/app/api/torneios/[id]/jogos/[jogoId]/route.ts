@@ -37,31 +37,36 @@ export async function PUT(
       equipas.equipa_2_id = equipa_2_id;
     }
 
-    let finalLocalId = local_id;
-
-    // Se foi passado um local_id que é um string (nome do local), procurar ou criar
-    if (local_id && typeof local_id === "string" && !local_id.match(/^[0-9a-f-]{36}$/i)) {
-      // É um nome, não um UUID
-      const { data: localExistente } = await supabase
-        .from("locais")
-        .select("id")
-        .eq("nome", local_id)
-        .single();
-
-      if (localExistente) {
-        finalLocalId = localExistente.id;
+    // O campo pode vir como id de um local ou como nome escrito (ex.: "Campo 1A" num campo dividido
+    // para futebol de 7). Pelo nome, usa o local que já existe ou cria um novo.
+    let finalLocalId: string | null = null;
+    if (typeof local_id === "string" && local_id.trim()) {
+      const valor = local_id.trim();
+      if (/^[0-9a-f-]{36}$/i.test(valor)) {
+        finalLocalId = valor;
       } else {
-        // Criar novo local
-        const { data: novoLocal, error: erroInserirLocal } = await supabase
+        if (valor.length > 40) {
+          return NextResponse.json({ error: "O nome do campo tem no máximo 40 caracteres" }, { status: 400 });
+        }
+        const { data: localExistente } = await supabase
           .from("locais")
-          .insert({ nome: local_id })
           .select("id")
-          .single();
+          .eq("nome", valor)
+          .limit(1)
+          .maybeSingle();
 
-        if (erroInserirLocal || !novoLocal) {
-          console.error("Erro ao criar local:", erroInserirLocal);
-          finalLocalId = null;
+        if (localExistente) {
+          finalLocalId = localExistente.id;
         } else {
+          const { data: novoLocal, error: erroInserirLocal } = await supabase
+            .from("locais")
+            .insert({ nome: valor })
+            .select("id")
+            .single();
+          if (erroInserirLocal || !novoLocal) {
+            console.error("Erro ao criar local:", erroInserirLocal);
+            return NextResponse.json({ error: "Não foi possível guardar o campo" }, { status: 500 });
+          }
           finalLocalId = novoLocal.id;
         }
       }
