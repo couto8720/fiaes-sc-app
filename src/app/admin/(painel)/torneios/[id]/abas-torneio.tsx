@@ -117,6 +117,14 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
     return [...(proprias ? doGrupo : equipas)].sort((a, b) => a.nome.localeCompare(b.nome));
   }
 
+  // Sugestões para o campo: Campo 1 a 6, as divisões A/B (futebol de 7) e os locais já usados.
+  const sugestoesCampos = Array.from(
+    new Set([
+      ...[1, 2, 3, 4, 5, 6].flatMap((n) => [`Campo ${n}`, `Campo ${n}A`, `Campo ${n}B`]),
+      ...Object.values(mapLocais),
+    ])
+  );
+
   // Mapeamento invertido: nome do local -> id
   const mapLocaisInvertido = Object.entries(mapLocais).reduce(
     (acc, [id, nome]) => ({ ...acc, [nome]: id }),
@@ -207,7 +215,9 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
 
     try {
       // Converter nome do local para ID
-      const localId = valores.localId ? mapLocaisInvertido[valores.localId] : null;
+      // Campo escrito ou escolhido: o id se já existir, senão o nome (o servidor cria-o).
+      const nomeCampo = valores.localId.trim();
+      const localId = nomeCampo ? mapLocaisInvertido[nomeCampo] ?? nomeCampo : null;
 
       if (valores.equipa1 && valores.equipa1 === valores.equipa2) {
         throw new Error("Uma equipa não pode jogar contra si própria");
@@ -430,6 +440,11 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
 
       {abaAtiva === "jogos" && (
         <div className="space-y-6">
+          <datalist id="campos-torneio">
+            {sugestoesCampos.map((nome) => (
+              <option key={nome} value={nome} />
+            ))}
+          </datalist>
           {fases && fases.length > 0 ? (
             fases.map((fase) => {
               const jogosFase = jogos.filter((j) => j.fase_torneio_id === fase.id);
@@ -557,10 +572,13 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
                                   />
                                 </div>
                                 <div>
-                                  <label className="text-xs font-semibold text-suave">Local</label>
-                                  <select
+                                  <label className="text-xs font-semibold text-suave">Campo</label>
+                                  <input
+                                    list="campos-torneio"
+                                    maxLength={40}
+                                    placeholder="ex.: Campo 1A"
                                     className="w-full h-8 mt-1 rounded border border-borda bg-fundo px-2 text-sm"
-                                    value={jogoValores[jogo.id]?.localId || (jogo.local_id && mapLocais[jogo.local_id] ? mapLocais[jogo.local_id] : "")}
+                                    value={jogoValores[jogo.id]?.localId ?? (jogo.local_id && mapLocais[jogo.local_id] ? mapLocais[jogo.local_id] : "")}
                                     onChange={(e) => {
                                       const valores = jogoValores[jogo.id] || { golos1: "", golos2: "", dataHora: "", localId: "", equipa1: jogo.equipa_1_id, equipa2: jogo.equipa_2_id };
                                       setJogoValores({
@@ -568,12 +586,7 @@ export function AbasTorneio({ torneioId, equipas, jogos, fases, mapEquipas, mapL
                                         [jogo.id]: { ...valores, localId: e.target.value }
                                       });
                                     }}
-                                  >
-                                    <option value="">Selecionar local...</option>
-                                    {["Campo 1", "Campo 2", "Campo 3", "Campo 4", "Campo 5", "Campo 6"].map((campo) => (
-                                      <option key={campo} value={campo}>{campo}</option>
-                                    ))}
-                                  </select>
+                                  />
                                 </div>
                               </div>
                               <div className="flex gap-2">

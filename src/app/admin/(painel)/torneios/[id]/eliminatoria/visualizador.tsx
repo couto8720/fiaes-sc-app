@@ -82,6 +82,8 @@ export function VisualizadorEliminatoria({
     setErro("");
     try {
       if (valores.equipa1 === valores.equipa2) throw new Error("Uma equipa não pode jogar contra si própria");
+      const nomeCampo = valores.localId.trim();
+      const idDoLocal = Object.fromEntries(Object.entries(mapLocais).map(([id, nome]) => [nome, id]));
       const res = await fetch(`/api/torneios/${torneioId}/jogos/${jogoId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -92,7 +94,8 @@ export function VisualizadorEliminatoria({
           golos_equipa_2: valores.g2 === "" ? null : parseInt(valores.g2),
           estado: valores.g1 === "" || valores.g2 === "" ? "agendado" : "final",
           data_hora: valores.dataHora || null,
-          local_id: valores.localId || null,
+          // Campo escrito ou escolhido: o id se já existir, senão o nome (o servidor cria-o).
+          local_id: nomeCampo ? idDoLocal[nomeCampo] ?? nomeCampo : null,
         }),
       });
       if (!res.ok) {
@@ -114,7 +117,7 @@ export function VisualizadorEliminatoria({
       g1: jogo.golos_equipa_1?.toString() ?? "",
       g2: jogo.golos_equipa_2?.toString() ?? "",
       dataHora: jogo.data_hora ? jogo.data_hora.slice(0, 16) : "",
-      localId: jogo.local_id ?? "",
+      localId: jogo.local_id ? mapLocais[jogo.local_id] ?? "" : "",
       equipa1: jogo.equipa_1_id ?? "",
       equipa2: jogo.equipa_2_id ?? "",
     });
@@ -319,17 +322,25 @@ function CartaoJogo({
                 />
               </label>
               <label>
-                <span className="text-xs font-semibold text-suave">Local</span>
-                <select
+                <span className="text-xs font-semibold text-suave">Campo</span>
+                <input
+                  list="campos-eliminatoria"
+                  maxLength={40}
+                  placeholder="ex.: Campo 1A"
                   className="mt-1 h-8 w-full rounded border border-borda bg-fundo px-2 text-sm"
                   value={valores.localId}
                   onChange={(e) => aoMudar({ ...valores, localId: e.target.value })}
-                >
-                  <option value="">Selecionar local...</option>
-                  {Object.entries(mapLocais).map(([id, nome]) => (
-                    <option key={id} value={id}>{nome}</option>
+                />
+                <datalist id="campos-eliminatoria">
+                  {Array.from(
+                    new Set([
+                      ...[1, 2, 3, 4, 5, 6].flatMap((n) => [`Campo ${n}`, `Campo ${n}A`, `Campo ${n}B`]),
+                      ...Object.values(mapLocais),
+                    ])
+                  ).map((nome) => (
+                    <option key={nome} value={nome} />
                   ))}
-                </select>
+                </datalist>
               </label>
             </div>
             <div className="flex gap-2">
