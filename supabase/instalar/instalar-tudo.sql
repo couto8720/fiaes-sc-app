@@ -1249,6 +1249,34 @@ create policy "super-admin marca mensagens de suporte" on public.mensagens_supor
 create policy "super-admin apaga mensagens de suporte" on public.mensagens_suporte
   for delete to authenticated using (public.is_super_admin());
 
+-- ===== 20261216120000_classificacao_5_8.sql =====
+-- Jogos de classificação do 5.º ao 8.º lugar na eliminatória dos torneios.
+-- O 3.º e o 4.º de cada grupo cruzam (3.º A × 4.º B e 3.º B × 4.º A); os vencedores jogam
+-- o 5.º/6.º lugar e os derrotados o 7.º/8.º.
+
+alter table public.torneios
+  add column if not exists tem_quinto_lugar boolean not null default false,
+  add column if not exists tem_setimo_lugar boolean not null default false;
+
+comment on column public.torneios.tem_quinto_lugar is
+  'Se a eliminatória tem os cruzamentos 3.º×4.º dos grupos e o jogo do 5.º/6.º lugar';
+comment on column public.torneios.tem_setimo_lugar is
+  'Se a eliminatória tem o jogo do 7.º/8.º lugar (só com tem_quinto_lugar)';
+
+-- Que jogo da eliminatória é. Fica a null nos jogos dos grupos e nos jogos criados antes desta coluna.
+alter table public.jogos_torneio
+  add column if not exists disputa text;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'jogos_torneio_disputa_check') then
+    alter table public.jogos_torneio
+      add constraint jogos_torneio_disputa_check
+      check (disputa in ('meia_final', 'final', 'terceiro', 'cruzamento_5_8', 'quinto', 'setimo'));
+  end if;
+end;
+$$;
+
 -- ===== Registo das migrações (para a CLI do Supabase saber o que já está aplicado) =====
 create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
@@ -1284,4 +1312,5 @@ insert into supabase_migrations.schema_migrations (version, name, statements) va
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261121230000', 'repor_policies_perfis', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261203120000', 'repor_ligacao_perfis_auth', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261215120000', 'mensagens_suporte', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261216120000', 'classificacao_5_8', '{}') on conflict (version) do nothing;
 notify pgrst, 'reload schema';

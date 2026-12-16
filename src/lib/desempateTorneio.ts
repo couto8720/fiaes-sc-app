@@ -77,6 +77,30 @@ function desempatar<T extends LinhaClassificacao>(
   return grupos.flatMap((g) => desempatar(g, jogos, pontos));
 }
 
+/** Calcula pontos e golos de cada equipa (só jogos com resultado entre equipas da lista) e ordena. */
+export function classificarGrupo<E extends { id: string; nome?: string | null }>(
+  equipas: E[],
+  jogos: JogoParaDesempate[],
+  pontos: PontosPorResultado = PONTOS_PADRAO,
+): (E & { pontos: number; gm: number; gs: number })[] {
+  const linhas = equipas.map((e) => ({ ...e, pontos: 0, gm: 0, gs: 0 }));
+  const de = new Map(linhas.map((l) => [l.id, l]));
+  const doGrupo = jogos.filter(
+    (j) => j.equipa_1_id && j.equipa_2_id && de.has(j.equipa_1_id) && de.has(j.equipa_2_id),
+  );
+  for (const j of doGrupo) {
+    if (j.golos_equipa_1 === null || j.golos_equipa_2 === null) continue;
+    const a = de.get(j.equipa_1_id!)!;
+    const b = de.get(j.equipa_2_id!)!;
+    a.gm += j.golos_equipa_1; a.gs += j.golos_equipa_2;
+    b.gm += j.golos_equipa_2; b.gs += j.golos_equipa_1;
+    if (j.golos_equipa_1 > j.golos_equipa_2) { a.pontos += pontos.vitoria; b.pontos += pontos.derrota; }
+    else if (j.golos_equipa_1 < j.golos_equipa_2) { b.pontos += pontos.vitoria; a.pontos += pontos.derrota; }
+    else { a.pontos += pontos.empate; b.pontos += pontos.empate; }
+  }
+  return ordenarClassificacao(linhas, doGrupo, pontos);
+}
+
 /** Devolve uma cópia das linhas ordenada pelos critérios de classificação dos torneios. */
 export function ordenarClassificacao<T extends LinhaClassificacao>(
   linhas: T[],

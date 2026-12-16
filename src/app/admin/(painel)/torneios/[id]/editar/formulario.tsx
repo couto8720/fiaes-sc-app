@@ -20,6 +20,8 @@ export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
     equipas_por_grupo: torneio.equipas_por_grupo || 4,
     avancar_por_grupo: torneio.avancar_por_grupo || 2,
     tem_terceiro_lugar: torneio.tem_terceiro_lugar || false,
+    tem_quinto_lugar: torneio.tem_quinto_lugar || false,
+    tem_setimo_lugar: torneio.tem_setimo_lugar || false,
     vitoria_pontos: torneio.vitoria_pontos || 3,
     empate_pontos: torneio.empate_pontos || 1,
     estado: torneio.estado || "planejamento",
@@ -174,24 +176,33 @@ export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
             <label className="flex items-start gap-3">
               <input
                 type="checkbox"
-                defaultChecked={false}
+                checked={form.tem_quinto_lugar}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    tem_quinto_lugar: e.target.checked,
+                    tem_setimo_lugar: e.target.checked ? form.tem_setimo_lugar : false,
+                  })
+                }
                 className="h-4 w-4 cursor-pointer rounded border border-borda bg-fundo accent-clube mt-1"
               />
               <div>
-                <span className="font-medium block">🥉 Disputa de 5º e 6º Lugar</span>
-                <span className="text-xs text-suave">Realiza jogo para definir 5º e 6º lugares (pode depender do número de equipas)</span>
+                <span className="font-medium block">🏅 Disputa de 5º e 6º Lugar</span>
+                <span className="text-xs text-suave">O 3º e o 4º de cada grupo cruzam (3º A × 4º B e 3º B × 4º A); os vencedores jogam o 5º/6º lugar. Precisa de 2 grupos com pelo menos 4 equipas.</span>
               </div>
             </label>
 
             <label className="flex items-start gap-3">
               <input
                 type="checkbox"
-                defaultChecked={false}
-                className="h-4 w-4 cursor-pointer rounded border border-borda bg-fundo accent-clube mt-1"
+                checked={form.tem_setimo_lugar}
+                disabled={!form.tem_quinto_lugar}
+                onChange={(e) => setForm({ ...form, tem_setimo_lugar: e.target.checked })}
+                className="h-4 w-4 cursor-pointer rounded border border-borda bg-fundo accent-clube mt-1 disabled:cursor-not-allowed disabled:opacity-50"
               />
               <div>
-                <span className="font-medium block">🥉 Disputa de 7º e 8º Lugar</span>
-                <span className="text-xs text-suave">Realiza jogo para definir 7º e 8º lugares (apenas se houver 8 equipas)</span>
+                <span className="font-medium block">🏅 Disputa de 7º e 8º Lugar</span>
+                <span className="text-xs text-suave">Os derrotados dos cruzamentos jogam o 7º/8º lugar. Só com a disputa de 5º e 6º lugar.</span>
               </div>
             </label>
           </div>

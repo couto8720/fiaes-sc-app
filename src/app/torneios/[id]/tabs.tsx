@@ -4,6 +4,7 @@ import type { Torneio, EquipaTorneio, JogoTorneio, FaseTorneio } from "@/lib/sup
 import { useState } from "react";
 import { Info, Zap, Trophy } from "lucide-react";
 import { ordenarClassificacao } from "@/lib/desempateTorneio";
+import { ROTULO_DISPUTA, type Disputa } from "@/lib/eliminatoria";
 
 export function TabsTorneioCliente({
   torneio,
@@ -329,9 +330,11 @@ export function TabsTorneioCliente({
                             })}
                           </span>
                         )}
-                        {faseDe.get(jogo.fase_torneio_id ?? "") && (
+                        {(jogo.disputa || faseDe.get(jogo.fase_torneio_id ?? "")) && (
                           <span className="bg-clube/20 text-clube px-2 py-1 rounded font-semibold">
-                            {getFaseLabel(faseDe.get(jogo.fase_torneio_id ?? "")?.tipo_jogo ?? faseDe.get(jogo.fase_torneio_id ?? "")?.nome)}
+                            {jogo.disputa
+                              ? ROTULO_DISPUTA[jogo.disputa as Disputa] ?? jogo.disputa
+                              : getFaseLabel(faseDe.get(jogo.fase_torneio_id ?? "")?.tipo_jogo ?? faseDe.get(jogo.fase_torneio_id ?? "")?.nome)}
                           </span>
                         )}
                       </div>
