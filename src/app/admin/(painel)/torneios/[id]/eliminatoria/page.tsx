@@ -66,7 +66,7 @@ export default async function PaginaEliminatoria({ params }: { params: Promise<{
       </Link>
 
       <h1 className="mb-2 text-3xl font-black tracking-tight">🏆 Eliminatória</h1>
-      <p className="mb-6 text-suave">Semi-finais, disputa de 3º lugar e final</p>
+      <p className="mb-6 text-suave">Meias-finais, final e jogos de classificação</p>
 
       {!faseEliminatoria ? (
         <div className="rounded-2xl border border-borda-aviso bg-aviso/10 p-6">
@@ -87,7 +87,6 @@ export default async function PaginaEliminatoria({ params }: { params: Promise<{
             torneioId={id}
             jogos={(jogos || [])}
             apuramentos={(apuramentos || [])}
-            temTerceiroLugar={torneio.tem_terceiro_lugar || false}
             mapLocais={mapLocais}
           />
           <Classificacao jogos={(jogos || [])} />

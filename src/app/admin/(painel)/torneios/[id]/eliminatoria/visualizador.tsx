@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { identificarJogos, temResultado } from "@/lib/eliminatoria";
 
 interface Equipa {
   id: string;
@@ -14,9 +15,10 @@ interface Jogo {
   equipa_2_id: string | null;
   golos_equipa_1: number | null;
   golos_equipa_2: number | null;
-  rodada: number;
-  data_hora?: string;
-  local_id?: string;
+  rodada: number | null;
+  disputa?: string | null;
+  data_hora?: string | null;
+  local_id?: string | null;
   equipa_1?: Equipa | null;
   equipa_2?: Equipa | null;
 }
@@ -24,56 +26,47 @@ interface Jogo {
 interface Apuramento {
   id: string;
   equipa_id: string;
-  equipa?: { id: string; nome: string };
+  equipa?: { id: string; nome: string } | null;
 }
 
 interface VisualizadorEliminatoriaProps {
   torneioId: string;
   jogos: Jogo[];
   apuramentos: Apuramento[];
-  temTerceiroLugar: boolean;
   mapLocais?: Record<string, string>;
 }
+
+type Valores = { g1: string; g2: string; dataHora: string; localId: string };
 
 export function VisualizadorEliminatoria({
   torneioId,
   jogos,
   apuramentos,
-  temTerceiroLugar,
   mapLocais = {},
 }: VisualizadorEliminatoriaProps) {
   const router = useRouter();
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
   const [jogoEditando, setJogoEditando] = useState<string | null>(null);
-  const [jogoValores, setJogoValores] = useState<Record<string, { g1: string; g2: string; dataHora: string; localId: string }>>({});
+  const [valores, setValores] = useState<Valores>({ g1: "", g2: "", dataHora: "", localId: "" });
 
-  // Separar jogos por rodada
-  const semifinais = jogos.filter((j) => j.rodada === 1);
-  const jogosRodada2 = jogos.filter((j) => j.rodada === 2);
-  const disputaTerceiro = jogosRodada2[0];
-  const final = jogosRodada2[1];
-
-  // Verificar se todos os semi-finais têm resultado
-  const semifinaisConcluidos = semifinais.every(
-    (s) => s.golos_equipa_1 !== null && s.golos_equipa_2 !== null
-  );
+  const { meias, cruzamentos, final, terceiro, quinto, setimo } = identificarJogos(jogos);
+  const rodada1 = [...meias, ...cruzamentos];
+  const temRodada2 = jogos.some((j) => j.rodada === 2);
+  const rodada1Concluida = rodada1.length > 0 && rodada1.every(temResultado);
 
   async function gerarRodada2() {
     setCarregando(true);
     setErro("");
-
     try {
       const res = await fetch(`/api/torneios/${torneioId}/jogos/gerar-proxima-rodada`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       });
-
       if (!res.ok) {
         const data = await res.json();
         throw new Error(data.error || "Erro ao gerar rodada 2");
       }
-
       router.refresh();
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro desconhecido");
@@ -82,13 +75,9 @@ export function VisualizadorEliminatoria({
     }
   }
 
-  async function salvarResultado(jogoId: string) {
-    const valores = jogoValores[jogoId];
-    if (!valores) return;
-
+  async function guardarResultado(jogoId: string) {
     setCarregando(true);
     setErro("");
-
     try {
       const res = await fetch(`/api/torneios/${torneioId}/jogos/${jogoId}`, {
         method: "PUT",
@@ -101,12 +90,10 @@ export function VisualizadorEliminatoria({
           local_id: valores.localId || null,
         }),
       });
-
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Erro ao salvar resultado");
+        throw new Error(data.error || "Erro ao guardar resultado");
       }
-
       setJogoEditando(null);
       router.refresh();
     } catch (err) {
@@ -118,15 +105,31 @@ export function VisualizadorEliminatoria({
 
   function iniciarEdicao(jogo: Jogo) {
     setJogoEditando(jogo.id);
-    setJogoValores({
-      [jogo.id]: {
-        g1: jogo.golos_equipa_1?.toString() || "",
-        g2: jogo.golos_equipa_2?.toString() || "",
-        dataHora: jogo.data_hora ? jogo.data_hora.slice(0, 16) : "",
-        localId: jogo.local_id ? (mapLocais?.[jogo.local_id] || "") : "",
-      },
+    setValores({
+      g1: jogo.golos_equipa_1?.toString() ?? "",
+      g2: jogo.golos_equipa_2?.toString() ?? "",
+      dataHora: jogo.data_hora ? jogo.data_hora.slice(0, 16) : "",
+      localId: jogo.local_id ?? "",
     });
   }
+
+  const cartao = (jogo: Jogo, nome1: string, nome2: string, destaque = false) => (
+    <CartaoJogo
+      key={jogo.id}
+      jogo={jogo}
+      nome1={jogo.equipa_1?.nome || nome1}
+      nome2={jogo.equipa_2?.nome || nome2}
+      destaque={destaque}
+      editando={jogoEditando === jogo.id}
+      valores={valores}
+      carregando={carregando}
+      mapLocais={mapLocais}
+      aoMudar={setValores}
+      aoEditar={() => iniciarEdicao(jogo)}
+      aoGuardar={() => guardarResultado(jogo.id)}
+      aoCancelar={() => setJogoEditando(null)}
+    />
+  );
 
   return (
     <div className="space-y-8">
@@ -141,23 +144,18 @@ export function VisualizadorEliminatoria({
         <h2 className="mb-4 text-xl font-bold">✅ Equipas Apuradas</h2>
         <div className="flex flex-wrap gap-2">
           {apuramentos.map((apr) => (
-            <div
-              key={apr.equipa_id}
-              className="rounded-lg bg-clube/10 px-3 py-2 text-sm font-medium text-clube"
-            >
+            <div key={apr.equipa_id} className="rounded-lg bg-clube/10 px-3 py-2 text-sm font-medium text-clube">
               {apr.equipa?.nome}
             </div>
           ))}
         </div>
       </div>
 
-      {/* Bracket Visual */}
       <div className="space-y-8">
-        {/* Semi-finais */}
-        <div>
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-lg font-bold">🥈 Semi-finais</h3>
-            {semifinaisConcluidos && !jogosRodada2.length && (
+        <Seccao
+          titulo="🥈 Meias-finais"
+          acao={
+            rodada1Concluida && !temRodada2 ? (
               <button
                 onClick={gerarRodada2}
                 disabled={carregando}
@@ -165,414 +163,175 @@ export function VisualizadorEliminatoria({
               >
                 ➡️ Gerar Próxima Rodada
               </button>
-            )}
-          </div>
-          <div className="space-y-3">
-            {semifinais.map((jogo) => (
-              <div
-                key={jogo.id}
-                className="rounded-2xl border border-borda bg-superficie p-6"
-              >
-                {(jogo.data_hora || jogo.local_id) && (
-                  <div className="text-xs text-suave mb-3">
-                    {jogo.data_hora && (
-                      <span>📅 {new Date(jogo.data_hora).toLocaleString('pt-PT')}</span>
-                    )}
-                    {jogo.local_id && mapLocais?.[jogo.local_id] && (
-                      <span className="ml-3">📍 {mapLocais[jogo.local_id]}</span>
-                    )}
-                  </div>
-                )}
-                <div className="flex items-center gap-6">
-                  {/* Equipa 1 */}
-                  <div className="flex flex-1 items-center gap-3">
-                    <div className="flex-1">
-                      <p className="font-semibold">{jogo.equipa_1?.nome || "—"}</p>
-                    </div>
-                  </div>
+            ) : null
+          }
+        >
+          {meias.map((j) => cartao(j, "—", "—"))}
+        </Seccao>
 
-                  {/* Resultado */}
-                  {jogoEditando === jogo.id ? (
-                    <div className="flex gap-2">
-                      <input
-                        type="number"
-                        min="0"
-                        className="w-12 rounded-lg border border-borda bg-fundo px-2 py-1 text-center"
-                        value={jogoValores[jogo.id]?.g1 || ""}
-                        onChange={(e) =>
-                          setJogoValores({
-                            ...jogoValores,
-                            [jogo.id]: { ...jogoValores[jogo.id], g1: e.target.value },
-                          })
-                        }
-                      />
-                      <span className="font-semibold">-</span>
-                      <input
-                        type="number"
-                        min="0"
-                        className="w-12 rounded-lg border border-borda bg-fundo px-2 py-1 text-center"
-                        value={jogoValores[jogo.id]?.g2 || ""}
-                        onChange={(e) =>
-                          setJogoValores({
-                            ...jogoValores,
-                            [jogo.id]: { ...jogoValores[jogo.id], g2: e.target.value },
-                          })
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <div className="w-20 text-center font-bold">
-                      {jogo.golos_equipa_1 !== null && jogo.golos_equipa_2 !== null
-                        ? `${jogo.golos_equipa_1} - ${jogo.golos_equipa_2}`
-                        : "—"}
-                    </div>
-                  )}
+        {cruzamentos.length > 0 && (
+          <Seccao titulo="🔀 Cruzamentos do 5º ao 8º lugar" ajuda="3º A × 4º B e 3º B × 4º A">
+            {cruzamentos.map((j) => cartao(j, "—", "—"))}
+          </Seccao>
+        )}
 
-                  {/* Equipa 2 */}
-                  <div className="flex flex-1 items-center gap-3">
-                    <div className="flex-1 text-right">
-                      <p className="font-semibold">{jogo.equipa_2?.nome || "—"}</p>
-                    </div>
-                  </div>
+        {final && <Seccao titulo="🏆 Final">{cartao(final, "Vencedor MF1", "Vencedor MF2", true)}</Seccao>}
+        {terceiro && <Seccao titulo="🥉 Disputa do 3º lugar">{cartao(terceiro, "Derrotado MF1", "Derrotado MF2")}</Seccao>}
+        {quinto && <Seccao titulo="🏅 Disputa do 5º lugar">{cartao(quinto, "Vencedor C1", "Vencedor C2")}</Seccao>}
+        {setimo && <Seccao titulo="🏅 Disputa do 7º lugar">{cartao(setimo, "Derrotado C1", "Derrotado C2")}</Seccao>}
 
-                  {/* Botão Editar/Salvar */}
-                  {jogoEditando === jogo.id ? (
-                    <div className="flex gap-2 flex-col">
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="text-xs font-semibold text-suave">Data/Hora</label>
-                          <input
-                            type="datetime-local"
-                            className="w-full h-8 mt-1 rounded border border-borda bg-fundo px-2 text-sm"
-                            value={jogoValores[jogo.id]?.dataHora || ""}
-                            onChange={(e) => {
-                              setJogoValores({
-                                ...jogoValores,
-                                [jogo.id]: { ...jogoValores[jogo.id], dataHora: e.target.value },
-                              });
-                            }}
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-semibold text-suave">Local</label>
-                          <select
-                            className="w-full h-8 mt-1 rounded border border-borda bg-fundo px-2 text-sm"
-                            value={jogoValores[jogo.id]?.localId || ""}
-                            onChange={(e) => {
-                              setJogoValores({
-                                ...jogoValores,
-                                [jogo.id]: { ...jogoValores[jogo.id], localId: e.target.value },
-                              });
-                            }}
-                          >
-                            <option value="">Selecionar local...</option>
-                            {Object.entries(mapLocais || {}).map(([id, nome]) => (
-                              <option key={id} value={nome}>{nome}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => salvarResultado(jogo.id)}
-                          disabled={carregando}
-                          className="flex-1 rounded-lg bg-vitoria px-3 py-2 text-sm font-semibold text-vitoria-texto transition-opacity hover:opacity-80 disabled:opacity-50"
-                        >
-                          ✅ Salvar
-                        </button>
-                        <button
-                          onClick={() => setJogoEditando(null)}
-                          className="flex-1 rounded-lg border border-borda px-3 py-2 text-sm font-semibold transition-colors hover:bg-fundo"
-                        >
-                          ✕ Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => iniciarEdicao(jogo)}
-                      className="rounded-lg bg-clube/10 px-3 py-2 text-sm font-semibold text-clube transition-colors hover:bg-clube/20"
-                    >
-                      ✏️ Resultado
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+        {rodada1.length > 0 && !rodada1Concluida && !temRodada2 && (
+          <p className="text-sm text-suave">
+            Quando todos os jogos acima tiverem resultado, aparece o botão “Gerar Próxima Rodada”.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Seccao({
+  titulo,
+  ajuda,
+  acao,
+  children,
+}: {
+  titulo: string;
+  ajuda?: string;
+  acao?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <h3 className="text-lg font-bold">{titulo}</h3>
+          {ajuda && <p className="text-xs text-suave">{ajuda}</p>}
         </div>
+        {acao}
+      </div>
+      <div className="space-y-3">{children}</div>
+    </div>
+  );
+}
 
-        {/* Disputa de 3º lugar */}
-        {temTerceiroLugar && disputaTerceiro && (
-          <div>
-            <h3 className="mb-4 text-lg font-bold">🥉 Disputa de 3º Lugar</h3>
-            <div className="rounded-2xl border border-borda bg-superficie p-6">
-              {(disputaTerceiro.data_hora || disputaTerceiro.local_id) && (
-                <div className="text-xs text-suave mb-3">
-                  {disputaTerceiro.data_hora && (
-                    <span>📅 {new Date(disputaTerceiro.data_hora).toLocaleString('pt-PT')}</span>
-                  )}
-                  {disputaTerceiro.local_id && mapLocais?.[disputaTerceiro.local_id] && (
-                    <span className="ml-3">📍 {mapLocais[disputaTerceiro.local_id]}</span>
-                  )}
-                </div>
-              )}
-              <div className="flex items-center gap-6">
-                {/* Equipa 1 */}
-                <div className="flex flex-1 items-center gap-3">
-                  <div className="flex-1">
-                    <p className="font-semibold">{disputaTerceiro.equipa_1?.nome || "Perdedor SF1"}</p>
-                  </div>
-                </div>
+function CartaoJogo({
+  jogo,
+  nome1,
+  nome2,
+  destaque,
+  editando,
+  valores,
+  carregando,
+  mapLocais,
+  aoMudar,
+  aoEditar,
+  aoGuardar,
+  aoCancelar,
+}: {
+  jogo: Jogo;
+  nome1: string;
+  nome2: string;
+  destaque: boolean;
+  editando: boolean;
+  valores: Valores;
+  carregando: boolean;
+  mapLocais: Record<string, string>;
+  aoMudar: (v: Valores) => void;
+  aoEditar: () => void;
+  aoGuardar: () => void;
+  aoCancelar: () => void;
+}) {
+  const campoGolos = (chave: "g1" | "g2") => (
+    <input
+      type="number"
+      min="0"
+      className="w-12 rounded-lg border border-borda bg-fundo px-2 py-1 text-center"
+      value={valores[chave]}
+      onChange={(e) => aoMudar({ ...valores, [chave]: e.target.value })}
+    />
+  );
 
-                {/* Resultado */}
-                {jogoEditando === disputaTerceiro.id ? (
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      min="0"
-                      className="w-12 rounded-lg border border-borda bg-fundo px-2 py-1 text-center"
-                      value={jogoValores[disputaTerceiro.id]?.g1 || ""}
-                      onChange={(e) =>
-                        setJogoValores({
-                          ...jogoValores,
-                          [disputaTerceiro.id]: {
-                            ...jogoValores[disputaTerceiro.id],
-                            g1: e.target.value,
-                          },
-                        })
-                      }
-                    />
-                    <span className="font-semibold">-</span>
-                    <input
-                      type="number"
-                      min="0"
-                      className="w-12 rounded-lg border border-borda bg-fundo px-2 py-1 text-center"
-                      value={jogoValores[disputaTerceiro.id]?.g2 || ""}
-                      onChange={(e) =>
-                        setJogoValores({
-                          ...jogoValores,
-                          [disputaTerceiro.id]: {
-                            ...jogoValores[disputaTerceiro.id],
-                            g2: e.target.value,
-                          },
-                        })
-                      }
-                    />
-                  </div>
-                ) : (
-                  <div className="w-20 text-center font-bold">
-                    {disputaTerceiro.golos_equipa_1 !== null &&
-                    disputaTerceiro.golos_equipa_2 !== null
-                      ? `${disputaTerceiro.golos_equipa_1} - ${disputaTerceiro.golos_equipa_2}`
-                      : "—"}
-                  </div>
-                )}
+  return (
+    <div
+      className={
+        destaque
+          ? "rounded-2xl border-2 border-vitoria bg-vitoria/5 p-6"
+          : "rounded-2xl border border-borda bg-superficie p-6"
+      }
+    >
+      {(jogo.data_hora || jogo.local_id) && (
+        <div className="mb-3 text-xs text-suave">
+          {jogo.data_hora && <span>📅 {new Date(jogo.data_hora).toLocaleString("pt-PT")}</span>}
+          {jogo.local_id && mapLocais[jogo.local_id] && <span className="ml-3">📍 {mapLocais[jogo.local_id]}</span>}
+        </div>
+      )}
+      <div className="flex items-center gap-6">
+        <p className="flex-1 font-semibold">{nome1}</p>
 
-                {/* Equipa 2 */}
-                <div className="flex flex-1 items-center gap-3">
-                  <div className="flex-1 text-right">
-                    <p className="font-semibold">{disputaTerceiro.equipa_2?.nome || "Perdedor SF2"}</p>
-                  </div>
-                </div>
-
-                {/* Botão Editar/Salvar */}
-                {jogoEditando === disputaTerceiro.id ? (
-                  <div className="flex gap-2 flex-col">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-xs font-semibold text-suave">Data/Hora</label>
-                        <input
-                          type="datetime-local"
-                          className="w-full h-8 mt-1 rounded border border-borda bg-fundo px-2 text-sm"
-                          value={jogoValores[disputaTerceiro.id]?.dataHora || ""}
-                          onChange={(e) => {
-                            setJogoValores({
-                              ...jogoValores,
-                              [disputaTerceiro.id]: { ...jogoValores[disputaTerceiro.id], dataHora: e.target.value },
-                            });
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-semibold text-suave">Local</label>
-                        <select
-                          className="w-full h-8 mt-1 rounded border border-borda bg-fundo px-2 text-sm"
-                          value={jogoValores[disputaTerceiro.id]?.localId || ""}
-                          onChange={(e) => {
-                            setJogoValores({
-                              ...jogoValores,
-                              [disputaTerceiro.id]: { ...jogoValores[disputaTerceiro.id], localId: e.target.value },
-                            });
-                          }}
-                        >
-                          <option value="">Selecionar local...</option>
-                          {Object.entries(mapLocais || {}).map(([id, nome]) => (
-                            <option key={id} value={nome}>{nome}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => salvarResultado(disputaTerceiro.id)}
-                        disabled={carregando}
-                        className="flex-1 rounded-lg bg-vitoria px-3 py-2 text-sm font-semibold text-vitoria-texto transition-opacity hover:opacity-80 disabled:opacity-50"
-                      >
-                        ✅ Salvar
-                      </button>
-                      <button
-                        onClick={() => setJogoEditando(null)}
-                        className="flex-1 rounded-lg border border-borda px-3 py-2 text-sm font-semibold transition-colors hover:bg-fundo"
-                      >
-                        ✕ Cancelar
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => iniciarEdicao(disputaTerceiro)}
-                    className="rounded-lg bg-clube/10 px-3 py-2 text-sm font-semibold text-clube transition-colors hover:bg-clube/20"
-                  >
-                    ✏️ Resultado
-                  </button>
-                )}
-              </div>
-            </div>
+        {editando ? (
+          <div className="flex gap-2">
+            {campoGolos("g1")}
+            <span className="font-semibold">-</span>
+            {campoGolos("g2")}
+          </div>
+        ) : (
+          <div className={`w-20 text-center font-bold ${destaque ? "text-lg" : ""}`}>
+            {temResultado(jogo) ? `${jogo.golos_equipa_1} - ${jogo.golos_equipa_2}` : "—"}
           </div>
         )}
 
-        {/* Final */}
-        {final && (
-          <div>
-            <h3 className="mb-4 text-lg font-bold">🏆 Final</h3>
-            <div className="rounded-2xl border-2 border-vitoria bg-vitoria/5 p-6">
-              {(final.data_hora || final.local_id) && (
-                <div className="text-xs text-suave mb-3">
-                  {final.data_hora && (
-                    <span>📅 {new Date(final.data_hora).toLocaleString('pt-PT')}</span>
-                  )}
-                  {final.local_id && mapLocais?.[final.local_id] && (
-                    <span className="ml-3">📍 {mapLocais[final.local_id]}</span>
-                  )}
-                </div>
-              )}
-              <div className="flex items-center gap-6">
-                {/* Equipa 1 */}
-                <div className="flex flex-1 items-center gap-3">
-                  <div className="flex-1">
-                    <p className="font-semibold">{final.equipa_1?.nome || "Vencedor SF1"}</p>
-                  </div>
-                </div>
+        <p className="flex-1 text-right font-semibold">{nome2}</p>
 
-                {/* Resultado */}
-                {jogoEditando === final.id ? (
-                  <div className="flex gap-2">
-                    <input
-                      type="number"
-                      min="0"
-                      className="w-12 rounded-lg border border-borda bg-fundo px-2 py-1 text-center"
-                      value={jogoValores[final.id]?.g1 || ""}
-                      onChange={(e) =>
-                        setJogoValores({
-                          ...jogoValores,
-                          [final.id]: { ...jogoValores[final.id], g1: e.target.value },
-                        })
-                      }
-                    />
-                    <span className="font-semibold">-</span>
-                    <input
-                      type="number"
-                      min="0"
-                      className="w-12 rounded-lg border border-borda bg-fundo px-2 py-1 text-center"
-                      value={jogoValores[final.id]?.g2 || ""}
-                      onChange={(e) =>
-                        setJogoValores({
-                          ...jogoValores,
-                          [final.id]: { ...jogoValores[final.id], g2: e.target.value },
-                        })
-                      }
-                    />
-                  </div>
-                ) : (
-                  <div className="w-20 text-center font-bold text-lg">
-                    {final.golos_equipa_1 !== null && final.golos_equipa_2 !== null
-                      ? `${final.golos_equipa_1} - ${final.golos_equipa_2}`
-                      : "—"}
-                  </div>
-                )}
-
-                {/* Equipa 2 */}
-                <div className="flex flex-1 items-center gap-3">
-                  <div className="flex-1 text-right">
-                    <p className="font-semibold">{final.equipa_2?.nome || "Vencedor SF2"}</p>
-                  </div>
-                </div>
-
-                {/* Botão Editar/Salvar */}
-                {jogoEditando === final.id ? (
-                  <div className="flex gap-2 flex-col">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-xs font-semibold text-suave">Data/Hora</label>
-                        <input
-                          type="datetime-local"
-                          className="w-full h-8 mt-1 rounded border border-borda bg-fundo px-2 text-sm"
-                          value={jogoValores[final.id]?.dataHora || ""}
-                          onChange={(e) => {
-                            setJogoValores({
-                              ...jogoValores,
-                              [final.id]: { ...jogoValores[final.id], dataHora: e.target.value },
-                            });
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-semibold text-suave">Local</label>
-                        <select
-                          className="w-full h-8 mt-1 rounded border border-borda bg-fundo px-2 text-sm"
-                          value={jogoValores[final.id]?.localId || ""}
-                          onChange={(e) => {
-                            setJogoValores({
-                              ...jogoValores,
-                              [final.id]: { ...jogoValores[final.id], localId: e.target.value },
-                            });
-                          }}
-                        >
-                          <option value="">Selecionar local...</option>
-                          {Object.entries(mapLocais || {}).map(([id, nome]) => (
-                            <option key={id} value={nome}>{nome}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => salvarResultado(final.id)}
-                        disabled={carregando}
-                        className="flex-1 rounded-lg bg-vitoria px-3 py-2 text-sm font-semibold text-vitoria-texto transition-opacity hover:opacity-80 disabled:opacity-50"
-                      >
-                        ✅ Salvar
-                      </button>
-                      <button
-                        onClick={() => setJogoEditando(null)}
-                        className="flex-1 rounded-lg border border-borda px-3 py-2 text-sm font-semibold transition-colors hover:bg-fundo"
-                      >
-                        ✕ Cancelar
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => iniciarEdicao(final)}
-                    className="rounded-lg bg-vitoria/10 px-3 py-2 text-sm font-semibold text-vitoria transition-colors hover:bg-vitoria/20"
-                  >
-                    ✏️ Resultado
-                  </button>
-                )}
-              </div>
+        {editando ? (
+          <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-2 gap-2">
+              <label>
+                <span className="text-xs font-semibold text-suave">Data/Hora</span>
+                <input
+                  type="datetime-local"
+                  className="mt-1 h-8 w-full rounded border border-borda bg-fundo px-2 text-sm"
+                  value={valores.dataHora}
+                  onChange={(e) => aoMudar({ ...valores, dataHora: e.target.value })}
+                />
+              </label>
+              <label>
+                <span className="text-xs font-semibold text-suave">Local</span>
+                <select
+                  className="mt-1 h-8 w-full rounded border border-borda bg-fundo px-2 text-sm"
+                  value={valores.localId}
+                  onChange={(e) => aoMudar({ ...valores, localId: e.target.value })}
+                >
+                  <option value="">Selecionar local...</option>
+                  {Object.entries(mapLocais).map(([id, nome]) => (
+                    <option key={id} value={id}>{nome}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={aoGuardar}
+                disabled={carregando}
+                className="flex-1 rounded-lg bg-vitoria px-3 py-2 text-sm font-semibold text-vitoria-texto transition-opacity hover:opacity-80 disabled:opacity-50"
+              >
+                ✅ Guardar
+              </button>
+              <button
+                onClick={aoCancelar}
+                className="flex-1 rounded-lg border border-borda px-3 py-2 text-sm font-semibold transition-colors hover:bg-fundo"
+              >
+                ✕ Cancelar
+              </button>
             </div>
           </div>
+        ) : (
+          <button
+            onClick={aoEditar}
+            className="rounded-lg bg-clube/10 px-3 py-2 text-sm font-semibold text-clube transition-colors hover:bg-clube/20"
+          >
+            ✏️ Resultado
+          </button>
         )}
       </div>
     </div>

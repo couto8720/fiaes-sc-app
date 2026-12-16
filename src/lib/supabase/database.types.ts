@@ -617,6 +617,7 @@ export type Database = {
           atualizado_em: string
           criado_em: string
           data_hora: string | null
+          disputa: string | null
           equipa_1_id: string
           equipa_2_id: string
           estado: Database["public"]["Enums"]["estado_jogo"]
@@ -634,6 +635,7 @@ export type Database = {
           atualizado_em?: string
           criado_em?: string
           data_hora?: string | null
+          disputa?: string | null
           equipa_1_id: string
           equipa_2_id: string
           estado?: Database["public"]["Enums"]["estado_jogo"]
@@ -650,6 +652,7 @@ export type Database = {
           atualizado_em?: string
           criado_em?: string
           data_hora?: string | null
+          disputa?: string | null
           equipa_1_id?: string
           equipa_2_id?: string
           estado?: Database["public"]["Enums"]["estado_jogo"]
@@ -909,6 +912,8 @@ export type Database = {
           id: string
           nome: string
           num_grupos: number | null
+          tem_quinto_lugar: boolean
+          tem_setimo_lugar: boolean
           tem_terceiro_lugar: boolean | null
           vitoria_pontos: number
         }
@@ -929,6 +934,8 @@ export type Database = {
           id?: string
           nome: string
           num_grupos?: number | null
+          tem_quinto_lugar?: boolean
+          tem_setimo_lugar?: boolean
           tem_terceiro_lugar?: boolean | null
           vitoria_pontos?: number
         }
@@ -948,6 +955,8 @@ export type Database = {
           id?: string
           nome?: string
           num_grupos?: number | null
+          tem_quinto_lugar?: boolean
+          tem_setimo_lugar?: boolean
           tem_terceiro_lugar?: boolean | null
           vitoria_pontos?: number
         }

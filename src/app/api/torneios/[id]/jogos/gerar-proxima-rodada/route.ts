@@ -1,6 +1,12 @@
+import type { Database } from "@/lib/supabase/database.types";
 import { sessaoStaffApi } from "@/lib/sessao";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { identificarJogos, vencedorPerdedor, ROTULO_DISPUTA, type Disputa } from "@/lib/eliminatoria";
+
+type NovoJogo = Database["public"]["Tables"]["jogos_torneio"]["Insert"];
+
+const erro = (mensagem: string, status = 400) => NextResponse.json({ error: mensagem }, { status });
 
 export async function POST(
   req: NextRequest,
@@ -11,10 +17,12 @@ export async function POST(
 
   try {
     const { id } = await params;
-    console.log("✅ API gerar-proxima-rodada chamada para torneio:", id);
     const supabase = await createClient();
 
-    // 1. Buscar fase de eliminação
+    const { data: torneio } = await supabase.from("torneios").select("*").eq("id", id).single();
+    if (!torneio) return erro("Torneio não encontrado", 404);
+
+    // 1. Fase de eliminação e os seus jogos
     const { data: fase } = await supabase
       .from("fases_torneio")
       .select("id")
@@ -22,126 +30,77 @@ export async function POST(
       .eq("tipo", "eliminatoria")
       .single();
 
-    if (!fase) {
-      return NextResponse.json(
-        { error: "Fase de eliminação não encontrada" },
-        { status: 400 }
-      );
-    }
+    if (!fase) return erro("Fase de eliminação não encontrada");
 
-    // 2. Buscar semi-finais completadas
-    const { data: semifinais } = await supabase
+    const { data: jogos } = await supabase
       .from("jogos_torneio")
-      .select(
-        `
-        id,
-        equipa_1_id,
-        equipa_2_id,
-        golos_equipa_1,
-        golos_equipa_2,
-        rodada
-      `
-      )
+      .select("id, equipa_1_id, equipa_2_id, golos_equipa_1, golos_equipa_2, rodada, disputa")
       .eq("torneio_id", id)
       .eq("fase_torneio_id", fase.id)
-      .eq("rodada", 1)
-      .order("id");
+      .order("criado_em");
 
-    if (!semifinais || semifinais.length < 2) {
-      return NextResponse.json(
-        { error: "Semi-finais não completadas" },
-        { status: 400 }
-      );
+    if ((jogos ?? []).some((j) => j.rodada === 2)) return erro("Os jogos da rodada 2 já existem");
+
+    const { meias, cruzamentos } = identificarJogos(jogos ?? []);
+
+    // 2. Vencedores e derrotados da rodada 1 (meias-finais e, se houver, cruzamentos do 5.º-8.º)
+    if (meias.length !== 2) return erro("Meias-finais não encontradas");
+    const decide = (lista: typeof meias, nome: string) => {
+      const res = lista.map(vencedorPerdedor);
+      if (res.some((r) => r === null)) {
+        throw new Error(
+          `Há ${nome} sem resultado ou empatados. Na eliminatória o resultado tem de ter um vencedor (por exemplo, já com os penáltis).`
+        );
+      }
+      return res as { vencedor: string; perdedor: string }[];
+    };
+
+    let resMeias: { vencedor: string; perdedor: string }[];
+    let resCruzamentos: { vencedor: string; perdedor: string }[] = [];
+    try {
+      resMeias = decide(meias, "meias-finais");
+      if (cruzamentos.length === 2) resCruzamentos = decide(cruzamentos, "cruzamentos do 5.º-8.º");
+    } catch (e) {
+      return erro(e instanceof Error ? e.message : "Resultados em falta");
     }
 
-    // Verificar se ambas têm resultado
-    if (
-      semifinais.some(
-        (s) => s.golos_equipa_1 === null || s.golos_equipa_2 === null
-      )
-    ) {
-      return NextResponse.json(
-        { error: "Nem todos os semi-finais têm resultado" },
-        { status: 400 }
-      );
+    // 3. Jogos da rodada 2
+    const jogo = (equipa1: string, equipa2: string, disputa: Disputa): NovoJogo => ({
+      torneio_id: id,
+      fase_torneio_id: fase.id,
+      equipa_1_id: equipa1,
+      equipa_2_id: equipa2,
+      rodada: 2,
+      disputa,
+      golos_equipa_1: null,
+      golos_equipa_2: null,
+    });
+
+    const novos: NovoJogo[] = [jogo(resMeias[0].vencedor, resMeias[1].vencedor, "final")];
+    if (torneio.tem_terceiro_lugar) {
+      novos.push(jogo(resMeias[0].perdedor, resMeias[1].perdedor, "terceiro"));
+    }
+    if (resCruzamentos.length === 2) {
+      novos.push(jogo(resCruzamentos[0].vencedor, resCruzamentos[1].vencedor, "quinto"));
+      if (torneio.tem_setimo_lugar) {
+        novos.push(jogo(resCruzamentos[0].perdedor, resCruzamentos[1].perdedor, "setimo"));
+      }
     }
 
-    // 3. Determinar vencedores e perdedores
-    const sf1 = semifinais[0];
-    const sf2 = semifinais[1];
-
-    const vencedor1 =
-      sf1.golos_equipa_1! > sf1.golos_equipa_2! ? sf1.equipa_1_id : sf1.equipa_2_id;
-    const perdedor1 =
-      sf1.golos_equipa_1! > sf1.golos_equipa_2! ? sf1.equipa_2_id : sf1.equipa_1_id;
-
-    const vencedor2 =
-      sf2.golos_equipa_1! > sf2.golos_equipa_2! ? sf2.equipa_1_id : sf2.equipa_2_id;
-    const perdedor2 =
-      sf2.golos_equipa_1! > sf2.golos_equipa_2! ? sf2.equipa_2_id : sf2.equipa_1_id;
-
-    console.log("Vencedores:", vencedor1, vencedor2);
-    console.log("Perdedores:", perdedor1, perdedor2);
-
-    // 4. Verificar se já existem jogos de rodada 2
-    const { data: jogosRodada2 } = await supabase
-      .from("jogos_torneio")
-      .select("id")
-      .eq("torneio_id", id)
-      .eq("fase_torneio_id", fase.id)
-      .eq("rodada", 2);
-
-    if (jogosRodada2 && jogosRodada2.length > 0) {
-      return NextResponse.json(
-        { error: "Jogos de rodada 2 já existem" },
-        { status: 400 }
-      );
+    const { error: erroJogos } = await supabase.from("jogos_torneio").insert(novos);
+    if (erroJogos) {
+      console.error("Erro ao inserir jogos da rodada 2:", erroJogos);
+      return erro(erroJogos.message || "Erro ao criar jogos da rodada 2", 500);
     }
 
-    // 5. Criar jogos de rodada 2 (disputa de 3º e final)
-    const novosjogos = [
-      {
-        torneio_id: id,
-        fase_torneio_id: fase.id,
-        equipa_1_id: perdedor1,
-        equipa_2_id: perdedor2,
-        rodada: 2,
-        golos_equipa_1: null,
-        golos_equipa_2: null,
-      },
-      {
-        torneio_id: id,
-        fase_torneio_id: fase.id,
-        equipa_1_id: vencedor1,
-        equipa_2_id: vencedor2,
-        rodada: 2,
-        golos_equipa_1: null,
-        golos_equipa_2: null,
-      },
-    ];
-
-    const { data: jogosInseridos, error: erroJogos } = await supabase
-      .from("jogos_torneio")
-      .insert(novosjogos)
-      .select();
-
-    if (erroJogos || !jogosInseridos) {
-      console.error("Erro ao inserir jogos:", erroJogos);
-      return NextResponse.json(
-        { error: erroJogos?.message || "Erro ao criar jogos de rodada 2" },
-        { status: 500 }
-      );
-    }
-
-    console.log("✅ Jogos de rodada 2 criados com sucesso");
-
+    const nomes = novos.map((n) => ROTULO_DISPUTA[n.disputa as Disputa]).join(", ");
     return NextResponse.json({
       sucesso: true,
-      mensagem: "Jogos de disputa de 3º lugar e final criados com sucesso",
-      jogos: 2,
+      mensagem: `Jogos criados: ${nomes}`,
+      jogos: novos.length,
     });
-  } catch (erro) {
-    console.error("Erro na geração de próxima rodada:", erro);
-    return NextResponse.json({ error: "Erro interno" }, { status: 500 });
+  } catch (e) {
+    console.error("Erro na geração de próxima rodada:", e);
+    return erro("Erro interno", 500);
   }
 }
