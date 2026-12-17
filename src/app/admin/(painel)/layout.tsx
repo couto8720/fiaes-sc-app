@@ -20,7 +20,7 @@ export default function LayoutPainel({ children }: LayoutProps<"/admin">) {
   }
   return (
     // Altura = ecrã menos o cabeçalho do site (56px); o <main> não tem margens no painel.
-    <div data-painel className="flex h-[calc(100dvh-3.5rem)] gap-0 bg-fundo">
+    <div data-painel className="flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] gap-0 bg-fundo">
       <Suspense fallback={<div className="hidden w-14 shrink-0 border-r border-borda bg-superficie md:block" />}>
         <SidebarAdmin />
       </Suspense>

@@ -30,6 +30,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#006633",
+  // iPhone com a app instalada: a barra de estado é transparente (statusBarStyle "black-translucent")
+  // e a página começa por baixo dela. Com "cover", env(safe-area-inset-top) dá a altura dessa barra,
+  // e o cabeçalho e os menus deslizantes descem esse espaço, para o ☰ e o ✕ não ficarem por baixo da hora.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
