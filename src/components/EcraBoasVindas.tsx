@@ -85,8 +85,13 @@ export function EcraBoasVindas({ comSessao }: { comSessao: boolean }) {
             Criar conta
           </Link>
           {plataforma && (
-            <button type="button" onClick={instalar} className={`${botao} border border-white/40 bg-white/10 backdrop-blur-sm hover:bg-white/20`}>
-              <Download size={20} aria-hidden />
+            // Maior que os outros (h-16, letra e ícone maiores): instalar a app é o que mais se quer destacar.
+            <button
+              type="button"
+              onClick={instalar}
+              className="flex h-16 w-full items-center justify-center gap-3 rounded-xl border-2 border-white/60 bg-white/15 text-xl font-bold backdrop-blur-sm transition hover:bg-white/25 active:scale-[0.98]"
+            >
+              <Download size={26} aria-hidden />
               Instalar app
             </button>
           )}
