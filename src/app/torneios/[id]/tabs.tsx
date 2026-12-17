@@ -2,9 +2,34 @@
 import type { Torneio, EquipaTorneio, JogoTorneio, FaseTorneio } from "@/lib/supabase/database.types";
 
 import { useState } from "react";
-import { Info, Zap, Trophy } from "lucide-react";
+import { Info, Users, CalendarDays, Trophy, MapPin, Clock } from "lucide-react";
 import { ordenarClassificacao } from "@/lib/desempateTorneio";
 import { ROTULO_DISPUTA, type Disputa } from "@/lib/eliminatoria";
+
+type Fase = Pick<FaseTorneio, "id" | "nome" | "tipo" | "tipo_jogo" | "numero_grupo">;
+
+// A hora é escrita na administração sem fuso e fica guardada como UTC:
+// mostra-se em UTC para aparecer exatamente a hora que foi marcada.
+function formatarDataHora(dataHora: string) {
+  return new Date(dataHora).toLocaleString("pt-PT", {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatarData(data: string) {
+  return new Date(data).toLocaleDateString("pt-PT", { timeZone: "UTC", day: "2-digit", month: "long", year: "numeric" });
+}
+
+const temResultado = (j: JogoTorneio) => j.golos_equipa_1 !== null && j.golos_equipa_2 !== null;
+
+const porDataERodada = (a: JogoTorneio, b: JogoTorneio) =>
+  (a.rodada ?? 0) - (b.rodada ?? 0) ||
+  (a.data_hora ?? "￿").localeCompare(b.data_hora ?? "￿");
 
 export function TabsTorneioCliente({
   torneio,
@@ -12,43 +37,164 @@ export function TabsTorneioCliente({
   jogos,
   fases,
   equipasMap,
+  locaisMap,
   formatoTexto,
 }: {
   torneio: Torneio;
   equipas: EquipaTorneio[];
   jogos: JogoTorneio[];
-  fases: Pick<FaseTorneio, "id" | "nome" | "tipo" | "tipo_jogo">[];
+  fases: Fase[];
   equipasMap: Map<string, string>;
+  locaisMap: Map<string, string>;
   formatoTexto: Record<string, string>;
 }) {
-  const [activeTab, setActiveTab] = useState("info");
-
-  // A fase de cada jogo vem de fases_torneio (tipo "grupo" ou "eliminatoria"). Jogos sem fase contam como de grupos.
   const faseDe = new Map(fases.map((f) => [f.id, f]));
+
+  // Grupos = fases do tipo "grupo", pela ordem do número do grupo (ou do nome).
+  const grupos = fases
+    .filter((f) => f.tipo === "grupo")
+    .sort((a, b) => (a.numero_grupo ?? 99) - (b.numero_grupo ?? 99) || a.nome.localeCompare(b.nome));
+  const idsGrupos = new Set(grupos.map((g) => g.id));
+  const grupoDaEquipa = new Map(equipas.map((e) => [e.id, e.fase_torneio_id]));
+
   const eEliminatoria = (j: JogoTorneio) => faseDe.get(j.fase_torneio_id ?? "")?.tipo === "eliminatoria";
-  const jogosFases = {
-    grupos: jogos.filter((j) => !eEliminatoria(j)),
-    eliminatoria: jogos.filter(eEliminatoria),
-  };
+  const jogosGrupos = jogos.filter((j) => !eEliminatoria(j));
+  const jogosEliminatoria = jogos.filter(eEliminatoria).sort(porDataERodada);
+
+  // Grupo de um jogo: a fase do jogo; se não tiver, o grupo das equipas (quando é o mesmo).
+  function grupoDoJogo(j: JogoTorneio): string | null {
+    if (j.fase_torneio_id && idsGrupos.has(j.fase_torneio_id)) return j.fase_torneio_id;
+    const g1 = grupoDaEquipa.get(j.equipa_1_id);
+    return g1 && g1 === grupoDaEquipa.get(j.equipa_2_id) && idsGrupos.has(g1) ? g1 : null;
+  }
+  const jogosSemGrupo = jogosGrupos.filter((j) => !grupoDoJogo(j)).sort(porDataERodada);
+  const equipasSemGrupo = equipas.filter((e) => !idsGrupos.has(e.fase_torneio_id));
+
+  const pontosRegra = { vitoria: torneio.vitoria_pontos ?? 3, empate: torneio.empate_pontos ?? 1, derrota: 0 };
+
+  const [activeTab, setActiveTab] = useState(grupos.length > 0 || equipas.length > 0 ? "grupos" : "info");
 
   const tabs = [
     { id: "info", label: "Informações", icon: Info, count: null },
-    { id: "classificacao", label: "Classificação", icon: Zap, count: null },
-    { id: "jogos", label: "Jogos", icon: Info, count: jogosFases.grupos.length },
-    { id: "eliminatoria", label: "Eliminatórias", icon: Trophy, count: jogosFases.eliminatoria.length },
+    { id: "grupos", label: "Grupos", icon: Users, count: grupos.length || null },
+    { id: "jogos", label: "Jogos", icon: CalendarDays, count: jogosGrupos.length },
+    { id: "eliminatoria", label: "Eliminatória", icon: Trophy, count: jogosEliminatoria.length },
   ];
+
+  function classificacao(equipasDoGrupo: EquipaTorneio[], jogosDoGrupo: JogoTorneio[]) {
+    const ids = new Set(equipasDoGrupo.map((e) => e.id));
+    const stats = new Map(
+      equipasDoGrupo.map((e) => [e.id, { jogos: 0, vitorias: 0, empates: 0, derrotas: 0, pontos: 0, gm: 0, gs: 0 }]),
+    );
+    const jogados = jogosDoGrupo.filter((j) => temResultado(j) && ids.has(j.equipa_1_id) && ids.has(j.equipa_2_id));
+    for (const j of jogados) {
+      const lados: [string, number, number][] = [
+        [j.equipa_1_id, j.golos_equipa_1!, j.golos_equipa_2!],
+        [j.equipa_2_id, j.golos_equipa_2!, j.golos_equipa_1!],
+      ];
+      for (const [id, marcados, sofridos] of lados) {
+        const s = stats.get(id)!;
+        s.jogos++;
+        s.gm += marcados;
+        s.gs += sofridos;
+        if (marcados > sofridos) {
+          s.vitorias++;
+          s.pontos += pontosRegra.vitoria;
+        } else if (marcados === sofridos) {
+          s.empates++;
+          s.pontos += pontosRegra.empate;
+        } else {
+          s.derrotas++;
+        }
+      }
+    }
+    return ordenarClassificacao(
+      equipasDoGrupo.map((e) => ({ ...e, ...stats.get(e.id)! })),
+      jogados,
+      pontosRegra,
+    );
+  }
+
+  function cartaoJogo(jogo: JogoTorneio, rotulo?: string | null) {
+    const nome1 = equipasMap.get(jogo.equipa_1_id) || "A definir";
+    const nome2 = equipasMap.get(jogo.equipa_2_id) || "A definir";
+    const campo = jogo.local_id ? locaisMap.get(jogo.local_id) : null;
+    return (
+      <div key={jogo.id} className="rounded-lg border border-borda bg-superficie p-3">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
+          <p className="break-words text-right text-sm font-semibold">{nome1}</p>
+          <div className="min-w-14 rounded bg-corpo/10 px-2 py-1 text-center">
+            {temResultado(jogo) ? (
+              <p className="whitespace-nowrap text-lg font-bold text-clube">
+                {jogo.golos_equipa_1} - {jogo.golos_equipa_2}
+              </p>
+            ) : (
+              <p className="text-xs font-medium text-suave">vs</p>
+            )}
+          </div>
+          <p className="break-words text-left text-sm font-semibold">{nome2}</p>
+        </div>
+        {(jogo.data_hora || campo || rotulo) && (
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-suave">
+            {jogo.data_hora && (
+              <span className="inline-flex items-center gap-1">
+                <Clock size={12} /> {formatarDataHora(jogo.data_hora)}
+              </span>
+            )}
+            {campo && (
+              <span className="inline-flex items-center gap-1">
+                <MapPin size={12} /> {campo}
+              </span>
+            )}
+            {rotulo && <span className="rounded bg-clube/20 px-2 py-0.5 font-semibold text-clube">{rotulo}</span>}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  function listaPorRodada(lista: JogoTorneio[], chave: string) {
+    const porRodada = new Map<number, JogoTorneio[]>();
+    for (const j of [...lista].sort(porDataERodada)) {
+      const r = j.rodada || 1;
+      if (!porRodada.has(r)) porRodada.set(r, []);
+      porRodada.get(r)!.push(j);
+    }
+    return (
+      <>
+        {[...porRodada.entries()]
+          .sort(([a], [b]) => a - b)
+          .map(([rodada, jogosRodada]) => (
+            <div key={`${chave}-${rodada}`} className="space-y-2 border-l-2 border-borda pl-2">
+              <p className="text-xs font-semibold text-suave">Rodada {rodada}</p>
+              {jogosRodada.map((jogo) => (
+                cartaoJogo(jogo)
+              ))}
+            </div>
+          ))}
+      </>
+    );
+  }
+
+  const rotuloEliminatoria = (jogo: JogoTorneio) => {
+    if (jogo.disputa) return ROTULO_DISPUTA[jogo.disputa as Disputa] ?? jogo.disputa;
+    const fase = faseDe.get(jogo.fase_torneio_id ?? "");
+    return fase?.nome ?? "Eliminatória";
+  };
+
+  const vazio = (texto: string) => (
+    <div className="rounded-lg border border-borda bg-superficie p-6 text-center text-sm text-suave">{texto}</div>
+  );
 
   return (
     <>
-      <div className="flex gap-1 border-b border-borda overflow-x-auto">
+      <div className="flex gap-1 overflow-x-auto border-b border-borda">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
-              activeTab === tab.id
-                ? "border-clube text-clube"
-                : "border-transparent text-suave hover:text-corpo"
+            className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
+              activeTab === tab.id ? "border-clube text-clube" : "border-transparent text-suave hover:text-corpo"
             }`}
           >
             <tab.icon size={18} />
@@ -60,293 +206,128 @@ export function TabsTorneioCliente({
 
       <div className="pt-4">
         {activeTab === "info" && (
-          <div className="rounded-lg border border-borda bg-superficie p-4 space-y-4">
-            <div>
-              <h3 className="text-sm font-semibold text-suave mb-3">Formato do Torneio</h3>
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-sm text-suave">Tipo:</span>
-                  <span className="font-semibold">{formatoTexto[torneio.formato as keyof typeof formatoTexto]}</span>
+          <div className="space-y-2 rounded-lg border border-borda bg-superficie p-4">
+            <h3 className="mb-3 text-sm font-semibold text-suave">Formato do Torneio</h3>
+            {[
+              ["Tipo", formatoTexto[torneio.formato] ?? torneio.formato],
+              ["Início", torneio.data_inicio ? formatarData(torneio.data_inicio) : null],
+              ["Fim", torneio.data_fim && torneio.data_fim !== torneio.data_inicio ? formatarData(torneio.data_fim) : null],
+              ["Equipas", equipas.length || null],
+              ["Grupos", grupos.length || torneio.num_grupos],
+              ["Equipas por grupo", torneio.equipas_por_grupo],
+              ["Avançam por grupo", torneio.avancar_por_grupo],
+              ["Pontos", `Vitória ${pontosRegra.vitoria} · Empate ${pontosRegra.empate} · Derrota 0`],
+            ]
+              .filter(([, valor]) => valor !== null && valor !== undefined && valor !== "")
+              .map(([rotulo, valor]) => (
+                <div key={rotulo} className="flex justify-between gap-3">
+                  <span className="text-sm text-suave">{rotulo}:</span>
+                  <span className="text-right font-semibold">{valor}</span>
                 </div>
-                {torneio.num_grupos && (
-                  <div className="flex justify-between">
-                    <span className="text-sm text-suave">Grupos:</span>
-                    <span className="font-semibold">{torneio.num_grupos}</span>
-                  </div>
-                )}
-                {torneio.equipas_por_grupo && (
-                  <div className="flex justify-between">
-                    <span className="text-sm text-suave">Equipas por grupo:</span>
-                    <span className="font-semibold">{torneio.equipas_por_grupo}</span>
-                  </div>
-                )}
-                {torneio.avancar_por_grupo && (
-                  <div className="flex justify-between">
-                    <span className="text-sm text-suave">Avançam por grupo:</span>
-                    <span className="font-semibold">{torneio.avancar_por_grupo}</span>
-                  </div>
-                )}
-              </div>
-            </div>
+              ))}
           </div>
         )}
 
-        {activeTab === "classificacao" && (
-          <div className="space-y-4">
-            {Array.from(new Set(equipas.map((e) => {
-              const match = e.nome?.match(/[A-D]/);
-              return match ? match[0] : "A";
-            }))).sort().map((grupo) => {
-              const equipasDoGrupo = equipas.filter((e) => {
-                const match = e.nome?.match(/[A-D]/);
-                return (match ? match[0] : "A") === grupo;
-              });
-
-              // Calcular estatísticas baseado nos jogos
-              const stats = new Map<string, { jogos: number; vitorias: number; empates: number; derrotas: number; pontos: number; gm: number; gs: number; }>();
-
-              equipasDoGrupo.forEach((equipa) => {
-                stats.set(equipa.id, { jogos: 0, vitorias: 0, empates: 0, derrotas: 0, pontos: 0, gm: 0, gs: 0 });
-              });
-
-              jogosFases.grupos.forEach((jogo) => {
-                const nome1 = equipasMap.get(jogo.equipa_1_id) || "";
-                const nome2 = equipasMap.get(jogo.equipa_2_id) || "";
-                const match1 = nome1.match(/[A-D]/);
-                const match2 = nome2.match(/[A-D]/);
-                const grupoJogo1 = match1 ? match1[0] : "A";
-                const grupoJogo2 = match2 ? match2[0] : "A";
-
-                if (grupoJogo1 === grupo && grupoJogo2 === grupo) {
-                  const temResultado = jogo.golos_equipa_1 !== null && jogo.golos_equipa_2 !== null;
-
-                  if (stats.has(jogo.equipa_1_id)) {
-                    const stat1 = stats.get(jogo.equipa_1_id)!;
-                    stat1.jogos++;
-                    if (temResultado) {
-                      stat1.gm += jogo.golos_equipa_1;
-                      stat1.gs += jogo.golos_equipa_2;
-                      if (jogo.golos_equipa_1 > jogo.golos_equipa_2) {
-                        stat1.vitorias++;
-                        stat1.pontos += 3;
-                      } else if (jogo.golos_equipa_1 === jogo.golos_equipa_2) {
-                        stat1.empates++;
-                        stat1.pontos += 1;
-                      } else {
-                        stat1.derrotas++;
-                      }
-                    }
-                  }
-
-                  if (stats.has(jogo.equipa_2_id)) {
-                    const stat2 = stats.get(jogo.equipa_2_id)!;
-                    stat2.jogos++;
-                    if (temResultado) {
-                      stat2.gm += jogo.golos_equipa_2;
-                      stat2.gs += jogo.golos_equipa_1;
-                      if (jogo.golos_equipa_2 > jogo.golos_equipa_1) {
-                        stat2.vitorias++;
-                        stat2.pontos += 3;
-                      } else if (jogo.golos_equipa_2 === jogo.golos_equipa_1) {
-                        stat2.empates++;
-                        stat2.pontos += 1;
-                      } else {
-                        stat2.derrotas++;
-                      }
-                    }
-                  }
-                }
-              });
-
-              // Pontos; empate: confronto direto, diferença de golos, golos marcados
-              const equipasComStats = ordenarClassificacao(
-                equipasDoGrupo.map((equipa) => ({
-                  ...equipa,
-                  ...stats.get(equipa.id)!,
-                })),
-                jogosFases.grupos,
+        {activeTab === "grupos" && (
+          <div className="space-y-6">
+            {grupos.length === 0 && equipas.length === 0 && vazio("Os grupos ainda não foram definidos")}
+            {grupos.map((grupo) => {
+              const equipasDoGrupo = equipas.filter((e) => e.fase_torneio_id === grupo.id);
+              const linhas = classificacao(
+                equipasDoGrupo,
+                jogosGrupos.filter((j) => grupoDoJogo(j) === grupo.id),
               );
-
               return (
-                <div key={grupo} className="space-y-3">
-                  <h4 className="text-sm font-semibold text-suave">Grupo {grupo}</h4>
-                  <div className="space-y-2">
-                    {equipasComStats.map((equipa, idx) => (
-                      <div key={equipa.id} className="rounded-lg border border-borda bg-superficie p-3 hover:bg-corpo/5 transition-colors">
-                        <div className="flex items-center gap-3">
-                          <span className="font-bold text-clube text-sm w-6">{idx + 1}º</span>
-                          <div className="flex-1">
-                            <p className="font-semibold text-sm">{equipa.nome}</p>
-                          </div>
-                          <div className="flex gap-3 text-xs text-suave">
-                            <span>J: {equipa.jogos}</span>
-                            <span className="text-vitoria">V: {equipa.vitorias}</span>
-                            <span className="text-empate">E: {equipa.empates}</span>
-                            <span className="text-derrota">D: {equipa.derrotas}</span>
-                            <span className="font-bold text-clube">Pts: {equipa.pontos}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                <div key={grupo.id} className="space-y-2">
+                  <h4 className="font-bold">{grupo.nome}</h4>
+                  {linhas.length === 0 ? (
+                    vazio("Ainda sem equipas neste grupo")
+                  ) : (
+                    <div className="overflow-x-auto rounded-lg border border-borda bg-superficie">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-borda text-xs text-suave">
+                            <th className="px-2 py-2 text-center font-semibold">#</th>
+                            <th className="px-2 py-2 text-left font-semibold">Equipa</th>
+                            <th className="px-2 py-2 text-center font-semibold" title="Jogos">J</th>
+                            <th className="px-2 py-2 text-center font-semibold" title="Vitórias">V</th>
+                            <th className="px-2 py-2 text-center font-semibold" title="Empates">E</th>
+                            <th className="px-2 py-2 text-center font-semibold" title="Derrotas">D</th>
+                            <th className="hidden px-2 py-2 text-center font-semibold sm:table-cell" title="Golos marcados">GM</th>
+                            <th className="hidden px-2 py-2 text-center font-semibold sm:table-cell" title="Golos sofridos">GS</th>
+                            <th className="px-2 py-2 text-center font-semibold" title="Diferença de golos">DG</th>
+                            <th className="px-2 py-2 text-center font-semibold" title="Pontos">Pts</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {linhas.map((e, idx) => (
+                            <tr key={e.id} className="border-b border-borda last:border-0">
+                              <td className="px-2 py-2 text-center font-bold text-clube">{idx + 1}</td>
+                              <td className="px-2 py-2 font-semibold">{e.nome}</td>
+                              <td className="px-2 py-2 text-center">{e.jogos}</td>
+                              <td className="px-2 py-2 text-center">{e.vitorias}</td>
+                              <td className="px-2 py-2 text-center">{e.empates}</td>
+                              <td className="px-2 py-2 text-center">{e.derrotas}</td>
+                              <td className="hidden px-2 py-2 text-center sm:table-cell">{e.gm}</td>
+                              <td className="hidden px-2 py-2 text-center sm:table-cell">{e.gs}</td>
+                              <td className="px-2 py-2 text-center">{e.gm - e.gs > 0 ? `+${e.gm - e.gs}` : e.gm - e.gs}</td>
+                              <td className="px-2 py-2 text-center font-bold text-clube">{e.pontos}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               );
             })}
+            {equipasSemGrupo.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="font-bold">{grupos.length ? "Sem grupo atribuído" : "Equipas"}</h4>
+                <ul className="divide-y divide-borda rounded-lg border border-borda bg-superficie text-sm">
+                  {equipasSemGrupo.map((e) => (
+                    <li key={e.id} className="px-3 py-2 font-semibold">{e.nome}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {grupos.length > 0 && (
+              <p className="text-xs text-suave">
+                Desempate: confronto direto, diferença de golos e golos marcados.
+              </p>
+            )}
           </div>
         )}
 
         {activeTab === "jogos" && (
           <div className="space-y-6">
-            {Array.from(new Set(jogosFases.grupos.map((j) => {
-              const nome1 = equipasMap.get(j.equipa_1_id) || "";
-              const nome2 = equipasMap.get(j.equipa_2_id) || "";
-              const match1 = nome1.match(/[A-D]/);
-              const match2 = nome2.match(/[A-D]/);
-              const grupo1 = match1 ? match1[0] : "A";
-              const grupo2 = match2 ? match2[0] : "A";
-              return grupo1 === grupo2 ? grupo1 : "";
-            }).filter(g => g !== ""))).sort().map((grupo) => {
-              const jogosPorGrupo = jogosFases.grupos.filter((j) => {
-                const nome1 = equipasMap.get(j.equipa_1_id) || "";
-                const nome2 = equipasMap.get(j.equipa_2_id) || "";
-                const match1 = nome1.match(/[A-D]/);
-                const match2 = nome2.match(/[A-D]/);
-                const grupo1 = match1 ? match1[0] : "A";
-                const grupo2 = match2 ? match2[0] : "A";
-                return grupo1 === grupo2 && grupo1 === grupo;
-              });
-              const jogosPorJornada = new Map<number, JogoTorneio[]>();
-
-              jogosPorGrupo.forEach((jogo) => {
-                const rodada = jogo.rodada || 1;
-                if (!jogosPorJornada.has(rodada)) {
-                  jogosPorJornada.set(rodada, []);
-                }
-                jogosPorJornada.get(rodada)!.push(jogo);
-              });
-
+            {jogosGrupos.length === 0 && vazio("Os jogos ainda não foram marcados")}
+            {grupos.map((grupo) => {
+              const lista = jogosGrupos.filter((j) => grupoDoJogo(j) === grupo.id);
+              if (lista.length === 0) return null;
               return (
-                <div key={grupo} className="space-y-3">
-                  <h4 className="text-sm font-semibold text-suave">Grupo {grupo}</h4>
-                  {Array.from(jogosPorJornada.entries())
-                    .sort(([rodadaA], [rodadaB]) => rodadaA - rodadaB)
-                    .map(([rodada, jogos]) => (
-                      <div key={`${grupo}-${rodada}`} className="space-y-2 pl-2 border-l-2 border-borda">
-                        <p className="text-xs font-semibold text-suave">Rodada {rodada}</p>
-                        {jogos.map((jogo) => {
-                          const nome1 = equipasMap.get(jogo.equipa_1_id) || "Equipa 1";
-                          const nome2 = equipasMap.get(jogo.equipa_2_id) || "Equipa 2";
-                          const temResultado = jogo.golos_equipa_1 !== null && jogo.golos_equipa_2 !== null;
-
-                          return (
-                            <div key={jogo.id} className="rounded-lg border border-borda bg-superficie p-3 hover:bg-corpo/5 transition-colors">
-                              <div className="flex items-center justify-between gap-3 mb-2">
-                                <div className="flex-1 text-right">
-                                  <p className="font-semibold text-sm">{nome1}</p>
-                                </div>
-                                <div className="flex flex-col items-center gap-1 px-3 py-1 bg-corpo/10 rounded min-w-16">
-                                  {temResultado ? (
-                                    <p className="text-lg font-bold text-clube">{jogo.golos_equipa_1} - {jogo.golos_equipa_2}</p>
-                                  ) : (
-                                    <p className="text-xs text-suave font-medium">vs</p>
-                                  )}
-                                </div>
-                                <div className="flex-1 text-left">
-                                  <p className="font-semibold text-sm">{nome2}</p>
-                                </div>
-                              </div>
-                              {jogo.data_hora && (
-                                <p className="text-xs text-suave text-center">
-                                  {new Date(jogo.data_hora).toLocaleDateString("pt-PT", {
-                                    weekday: "short",
-                                    day: "2-digit",
-                                    month: "2-digit",
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  })}
-                                </p>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ))}
+                <div key={grupo.id} className="space-y-3">
+                  <h4 className="font-bold">{grupo.nome}</h4>
+                  {listaPorRodada(lista, grupo.id)}
                 </div>
               );
             })}
+            {jogosSemGrupo.length > 0 && (
+              <div className="space-y-3">
+                {grupos.length > 0 && <h4 className="font-bold">Outros jogos</h4>}
+                {listaPorRodada(jogosSemGrupo, "sem-grupo")}
+              </div>
+            )}
           </div>
         )}
 
         {activeTab === "eliminatoria" && (
           <div className="space-y-3">
-            {jogosFases.eliminatoria.length > 0 ? (
-              <div className="space-y-3">
-                {jogosFases.eliminatoria.map((jogo) => {
-                  const nome1 = equipasMap.get(jogo.equipa_1_id) || "Equipa 1";
-                  const nome2 = equipasMap.get(jogo.equipa_2_id) || "Equipa 2";
-                  const temResultado = jogo.golos_equipa_1 !== null && jogo.golos_equipa_2 !== null;
-
-                  const faseTexto: Record<string, string> = {
-                    "semi": "Semifinal",
-                    "final": "Final",
-                    "eliminatoria": "Eliminatória",
-                    "terceiro": "Terceiro Lugar",
-                  };
-
-                  const getFaseLabel = (fase?: string) => {
-                    if (!fase) return "Eliminatória";
-                    for (const [key, value] of Object.entries(faseTexto)) {
-                      if (fase.toLowerCase().includes(key)) return value;
-                    }
-                    return fase;
-                  };
-
-                  return (
-                    <div key={jogo.id} className="rounded-lg border border-borda bg-superficie p-4 hover:bg-corpo/5 transition-colors">
-                      <div className="flex items-center justify-between gap-3 mb-3">
-                        <div className="flex-1 text-right">
-                          <p className="font-semibold text-sm">{nome1}</p>
-                        </div>
-                        <div className="flex flex-col items-center gap-1 px-4 py-2 bg-corpo/10 rounded-lg min-w-20">
-                          {temResultado ? (
-                            <p className="text-lg font-bold text-clube">{jogo.golos_equipa_1} - {jogo.golos_equipa_2}</p>
-                          ) : (
-                            <p className="text-xs text-suave font-medium">vs</p>
-                          )}
-                        </div>
-                        <div className="flex-1 text-left">
-                          <p className="font-semibold text-sm">{nome2}</p>
-                        </div>
-                      </div>
-                      <div className="flex justify-between items-center text-xs text-suave">
-                        {jogo.data_hora && (
-                          <span>
-                            {new Date(jogo.data_hora).toLocaleDateString("pt-PT", {
-                              weekday: "short",
-                              day: "2-digit",
-                              month: "2-digit",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
-                        )}
-                        {(jogo.disputa || faseDe.get(jogo.fase_torneio_id ?? "")) && (
-                          <span className="bg-clube/20 text-clube px-2 py-1 rounded font-semibold">
-                            {jogo.disputa
-                              ? ROTULO_DISPUTA[jogo.disputa as Disputa] ?? jogo.disputa
-                              : getFaseLabel(faseDe.get(jogo.fase_torneio_id ?? "")?.tipo_jogo ?? faseDe.get(jogo.fase_torneio_id ?? "")?.nome)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="rounded-lg border border-borda bg-superficie p-6 text-center text-suave">
-                <p className="text-sm">Nenhuma eliminatória registada</p>
-              </div>
-            )}
+            {jogosEliminatoria.length === 0
+              ? vazio("A fase eliminatória ainda não tem jogos")
+              : jogosEliminatoria.map((jogo) => (
+                  cartaoJogo(jogo, rotuloEliminatoria(jogo))
+                ))}
           </div>
         )}
       </div>

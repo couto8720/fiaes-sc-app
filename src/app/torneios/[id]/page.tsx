@@ -45,17 +45,23 @@ async function ConteudoTorneio({ id }: { id: string }) {
 
   const { data: fases } = await supabase
     .from("fases_torneio")
-    .select("id, nome, tipo, tipo_jogo")
+    .select("id, nome, tipo, tipo_jogo, numero_grupo")
     .eq("torneio_id", id);
 
   const { data: jogos } = await supabase
     .from("jogos_torneio")
     .select("*")
     .eq("torneio_id", id)
-    .order("data_hora", { ascending: true });
+    .order("data_hora", { ascending: true, nullsFirst: false });
 
+  // Nomes dos campos (locais) usados nos jogos deste torneio.
+  const idsLocais = Array.from(new Set((jogos || []).map((j) => j.local_id).filter((l): l is string => !!l)));
+  const { data: locais } = idsLocais.length
+    ? await supabase.from("locais").select("id, nome").in("id", idsLocais)
+    : { data: [] as { id: string; nome: string }[] };
 
   const equipasMap = new Map((equipas || []).map((e) => [e.id, e.nome]));
+  const locaisMap = new Map((locais || []).map((l) => [l.id, l.nome]));
 
   const formatoTexto: Record<string, string> = {
     grupos: "Em grupos",
@@ -65,7 +71,7 @@ async function ConteudoTorneio({ id }: { id: string }) {
   };
 
   const estadoTexto: Record<string, string> = {
-    planejamento: "Planejamento",
+    planejamento: "Planeamento",
     em_curso: "Em curso",
     finalizado: "Finalizado",
   };
@@ -97,6 +103,7 @@ async function ConteudoTorneio({ id }: { id: string }) {
         jogos={(jogos || [])}
         fases={fases || []}
         equipasMap={equipasMap}
+        locaisMap={locaisMap}
         formatoTexto={formatoTexto}
       />
     </div>
