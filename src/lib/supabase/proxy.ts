@@ -3,7 +3,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigurado } from "./env";
 import { cookieDeSessao } from "./cookies-sessao";
-import { COOKIE_PRESENCA, OPCOES_COOKIE_PRESENCA, presencaRecente } from "../presenca";
+import {
+  COOKIE_APP,
+  COOKIE_PRESENCA,
+  OPCOES_COOKIE_APP,
+  OPCOES_COOKIE_PRESENCA,
+  PARAMETRO_APP,
+  VALOR_APP,
+  pedidoDaApp,
+  presencaRecente,
+} from "../presenca";
 import { APP_PRIVADA, caminhoLivre } from "../acesso";
 
 // Com a app privada, o papel é lido com a chave secreta (como em lib/sessao.ts), pelo id já validado em getClaims().
@@ -23,6 +32,10 @@ export async function atualizarSessao(request: NextRequest) {
 
   if (!supabaseConfigurado) return response;
 
+  // App instalada no telemóvel: a sessão mantém-se ao fechar a app (ver lib/presenca.ts).
+  const abriuApp = request.nextUrl.searchParams.get(PARAMETRO_APP) === VALOR_APP;
+  const naApp = pedidoDaApp(request.nextUrl.searchParams.get(PARAMETRO_APP), request.cookies.get(COOKIE_APP)?.value);
+
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
     cookies: {
       getAll() {
@@ -32,7 +45,7 @@ export async function atualizarSessao(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, cookieDeSessao(options)),
+          response.cookies.set(name, value, cookieDeSessao(options, naApp)),
         );
         Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
       },
@@ -45,7 +58,8 @@ export async function atualizarSessao(request: NextRequest) {
 
   // Sessão sem presença recente: o site foi fechado (separador ou browser) e a pessoa voltou.
   // Termina a sessão; os cookies apagados seguem no pedido e na resposta (setAll acima).
-  if (autenticado && !presencaRecente(request.cookies.get(COOKIE_PRESENCA)?.value)) {
+  // Na app instalada não: fechar a app não obriga a entrar outra vez.
+  if (autenticado && !naApp && !presencaRecente(request.cookies.get(COOKIE_PRESENCA)?.value)) {
     // Revoga a sessão no Supabase; se falhar (ex.: sem rede), os cookies são apagados na mesma abaixo.
     await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
     autenticado = false;
@@ -65,6 +79,8 @@ export async function atualizarSessao(request: NextRequest) {
     // Qualquer pedido com sessão vem de um separador aberto: renova a presença.
     response.cookies.set(COOKIE_PRESENCA, String(Date.now()), OPCOES_COOKIE_PRESENCA);
   }
+  // Abriu a app (start_url): grava a marca, para os pedidos seguintes também contarem como app.
+  if (abriuApp) response.cookies.set(COOKIE_APP, "1", OPCOES_COOKIE_APP);
 
   const { pathname } = request.nextUrl;
 
