@@ -11,7 +11,7 @@ const COR_HEX = /^#[0-9A-Fa-f]{6}$/;
 
 export function CabecalhoProvisorio() {
   return (
-    <header className="cabecalho-clube sticky top-0 z-20 bg-clube text-clube-texto">
+    <header className="cabecalho-clube sticky top-0 z-20 bg-clube pt-[env(safe-area-inset-top)] text-clube-texto">
       <div className="mx-auto flex h-14 max-w-2xl items-center gap-3 px-4 md:max-w-none md:px-6">
         {/* Lê o URL: tem de ficar dentro de Suspense (pré-render do Next). */}
         <Suspense fallback={null}>
@@ -46,7 +46,7 @@ export async function Cabecalho() {
   return (
     <>
       <style>{`:root{${cores}}`}</style>
-      <header className="cabecalho-clube sticky top-0 z-20 bg-clube text-clube-texto">
+      <header className="cabecalho-clube sticky top-0 z-20 bg-clube pt-[env(safe-area-inset-top)] text-clube-texto">
         <div className="mx-auto flex h-14 max-w-2xl items-center gap-3 px-4 md:max-w-none md:px-6">
           {/* Lê o URL: tem de ficar dentro de Suspense (pré-render do Next). */}
           <Suspense fallback={null}>

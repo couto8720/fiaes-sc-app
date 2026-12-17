@@ -89,7 +89,7 @@ export function BarraLateral({ children }: { children: ReactNode }) {
           inert={!movelAberto}
           // Escolher um link fecha o menu.
           onClick={(e) => (e.target as HTMLElement).closest("a") && setMovelAberto(false)}
-          className={`absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-superficie p-4 shadow-xl transition-transform duration-200 ${
+          className={`absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-superficie p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl transition-transform duration-200 ${
             movelAberto ? "translate-x-0" : "-translate-x-full"
           }`}
         >
