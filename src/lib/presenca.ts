@@ -19,6 +19,25 @@ export const OPCOES_COOKIE_PRESENCA = {
   httpOnly: false,
 };
 
+// App instalada no telemóvel: fechar a app NÃO termina a sessão (só o site no browser é que pede login outra vez).
+// - A app abre em /?origem=app (start_url e atalhos do manifest).
+// - Com a app aberta (display-mode standalone), PresencaSessao grava a marca COOKIE_APP, que dura 400 dias.
+//   No iPhone a app tem cookies próprios, separados do Safari; no Android partilha-os com o Chrome,
+//   por isso o site aberto no browser apaga a marca (e aí volta a valer a regra da presença).
+export const COOKIE_APP = "fiaes-app";
+export const PARAMETRO_APP = "origem";
+export const VALOR_APP = "app";
+
+export const OPCOES_COOKIE_APP = {
+  ...OPCOES_COOKIE_PRESENCA,
+  maxAge: 400 * 24 * 60 * 60,
+};
+
+/** O pedido vem da app instalada (abriu agora em ?origem=app, ou tem a marca da app). */
+export function pedidoDaApp(origem: string | null | undefined, marca: string | undefined) {
+  return origem === VALOR_APP || marca === "1";
+}
+
 export function presencaRecente(valor: string | undefined, agora = Date.now()) {
   const quando = Number(valor);
   return Number.isFinite(quando) && quando > 0 && agora - quando <= LIMITE_PRESENCA_MS;

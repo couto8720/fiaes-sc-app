@@ -2,7 +2,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "./database.types";
 import { SUPABASE_KEY, SUPABASE_URL } from "./env";
 import { cookieDeSessao } from "./cookies-sessao";
-import { COOKIE_PRESENCA, OPCOES_COOKIE_PRESENCA, gravaSessao } from "../presenca";
+import { COOKIE_APP, COOKIE_PRESENCA, OPCOES_COOKIE_PRESENCA, gravaSessao, pedidoDaApp } from "../presenca";
 
 type Opcoes = {
   path?: string;
@@ -35,14 +35,16 @@ function escreverCookie(name: string, value: string, opcoes: Opcoes) {
 }
 
 // Cliente para componentes "use client" (ex.: subscrição em tempo real dos jogos).
-// Os cookies de login são de sessão: a sessão termina quando o browser fecha.
+// No site os cookies de login são de sessão: a sessão termina quando o browser fecha (na app instalada não).
 export function createClient() {
   return createBrowserClient<Database>(SUPABASE_URL, SUPABASE_KEY, {
     cookies: {
       getAll: lerCookies,
       setAll(cookiesToSet) {
+        // App instalada: os cookies de login mantêm a validade (fechar a app não termina a sessão).
+        const naApp = pedidoDaApp(null, lerCookies().find(({ name }) => name === COOKIE_APP)?.value);
         cookiesToSet.forEach(({ name, value, options }) =>
-          escreverCookie(name, value, cookieDeSessao(options as Opcoes)),
+          escreverCookie(name, value, cookieDeSessao(options as Opcoes, naApp)),
         );
         // Ex.: aceitar um convite entra na conta aqui no browser, com a página aberta.
         if (gravaSessao(cookiesToSet)) {
