@@ -33,7 +33,11 @@ export function MenuLateralSite() {
   // O ☰ do cabeçalho (telemóvel) abre o menu deslizante.
   useEffect(() => {
     // No painel quem responde é a BarraLateral; aqui só abre fora dele (site, conta, login…).
-    const abrir = () => !document.querySelector("[data-painel]") && setMovelAberto(true);
+    // Conta só o painel visível: depois de sair do painel, o Next deixa-o no DOM escondido
+    // (display: none, para guardar o estado) e o ☰ do site deixava de abrir o menu.
+    const painelVisivel = () =>
+      [...document.querySelectorAll("[data-painel]")].some((e) => e.getClientRects().length > 0);
+    const abrir = () => !painelVisivel() && setMovelAberto(true);
     window.addEventListener(EVENTO_ABRIR_MENU, abrir);
     return () => window.removeEventListener(EVENTO_ABRIR_MENU, abrir);
   }, []);
@@ -89,7 +93,7 @@ export function MenuLateralSite() {
     <>
       {/* Computador (não aparece nas páginas /admin nem nas de entrada: Entrar, Criar conta, Recuperar…) */}
       {!noAdmin && <aside
-        className={`sticky top-14 hidden h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] shrink-0 flex-col border-r border-borda bg-superficie py-4 transition-[width] duration-200 md:flex [body:has([data-entrada])_&]:hidden ${
+        className={`sticky top-14 hidden h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] shrink-0 flex-col border-r border-borda bg-superficie py-4 transition-[width] duration-200 md:flex com-entrada:hidden ${
           aberto ? "w-56 px-3" : "w-16 items-center px-2"
         }`}
       >

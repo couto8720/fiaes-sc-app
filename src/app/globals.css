@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Com cacheComponents, o Next não tira da página as rotas por onde se passou: esconde-as
+   (React Activity, style="display: none !important") para guardar o estado. Por isso o painel
+   ([data-painel]) ou uma página de entrada ([data-entrada]) podem estar no DOM, escondidos,
+   enquanto se vê o site. Estas variantes só contam os que estão visíveis.
+   - com-painel:  o elemento tem dentro o painel visível (usado no <main> do layout).
+   - com-entrada: a página aberta é uma página de entrada (Entrar, Criar conta…). */
+@custom-variant com-painel (&:has([data-painel]:not([style*="display: none"], [style*="display: none"] *)));
+@custom-variant com-entrada (body:has([data-entrada]:not([style*="display: none"], [style*="display: none"] *)) &);
+
 /* Identidade do Fiães Sport Clube.
    Verde Fiães #006633 (principal) e #00875A (secundário); Amarelo Fiães #FFCC00 (destaque) e #FFD700 (realce);
    neutros #FFFFFF e #1A1A1A. As três cores --cor-* são substituídas pela configuração do clube na BD
