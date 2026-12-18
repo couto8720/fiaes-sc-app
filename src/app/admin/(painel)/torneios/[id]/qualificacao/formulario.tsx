@@ -91,7 +91,7 @@ export function FormularioQualificacao({
         throw new Error(data.error || "Erro ao guardar regras");
       }
 
-      router.push(`/admin/torneios/${torneioId}`);
+      router.push(`/admin/torneios/${torneioId}/qualificacao/visualizar`);
       router.refresh();
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro desconhecido");

@@ -63,6 +63,36 @@ export function vencedorPerdedor(j: JogoEliminatoria): { vencedor: string; perde
     : { vencedor: j.equipa_2_id, perdedor: j.equipa_1_id };
 }
 
+/** Jogos da rodada 2 a partir dos jogos da rodada 1: final e (se houver) 3.º/4.º com as meias-finais;
+ *  5.º/6.º e (se houver) 7.º/8.º com os cruzamentos. Erro se algum jogo da rodada 1 não tiver vencedor. */
+export function jogosRodada2(
+  jogos: JogoEliminatoria[],
+  opcoes: { terceiro: boolean; setimo: boolean },
+): { equipa1: string; equipa2: string; disputa: Disputa }[] {
+  const { meias, cruzamentos } = identificarJogos(jogos);
+  if (meias.length !== 2) throw new Error("Meias-finais não encontradas");
+  const decide = (lista: JogoEliminatoria[], nome: string) => {
+    const res = lista.map(vencedorPerdedor);
+    if (res.some((r) => r === null)) {
+      throw new Error(
+        `Há ${nome} sem resultado ou empatados. Na eliminatória o resultado tem de ter um vencedor (por exemplo, já com os penáltis).`
+      );
+    }
+    return res as { vencedor: string; perdedor: string }[];
+  };
+  const m = decide(meias, "meias-finais");
+  const novos: { equipa1: string; equipa2: string; disputa: Disputa }[] = [
+    { equipa1: m[0].vencedor, equipa2: m[1].vencedor, disputa: "final" },
+  ];
+  if (opcoes.terceiro) novos.push({ equipa1: m[0].perdedor, equipa2: m[1].perdedor, disputa: "terceiro" });
+  if (cruzamentos.length === 2) {
+    const c = decide(cruzamentos, "cruzamentos do 5.º-8.º");
+    novos.push({ equipa1: c[0].vencedor, equipa2: c[1].vencedor, disputa: "quinto" });
+    if (opcoes.setimo) novos.push({ equipa1: c[0].perdedor, equipa2: c[1].perdedor, disputa: "setimo" });
+  }
+  return novos;
+}
+
 /** Cruzamentos do 5.º ao 8.º lugar a partir das classificações (já ordenadas) de 2 grupos. */
 export function cruzamentos5a8(grupoA: { id: string }[], grupoB: { id: string }[]): [string, string][] {
   if (grupoA.length < 4 || grupoB.length < 4) {

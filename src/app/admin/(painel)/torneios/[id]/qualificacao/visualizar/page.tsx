@@ -23,32 +23,24 @@ export default async function PaginaVisualizarQualificacao({ params }: { params:
     notFound();
   }
 
-  const { data: fases } = await supabase
-    .from("fases_torneio")
-    .select("*")
-    .eq("torneio_id", id)
-    .order("numero_grupo");
+  const [{ data: fases }, { data: equipas }, { data: jogos }, { data: regras }] = await Promise.all([
+    supabase
+      .from("fases_torneio")
+      .select("id, nome, tipo, numero_grupo")
+      .eq("torneio_id", id)
+      .order("numero_grupo")
+      .order("nome"),
+    supabase.from("equipas_torneio").select("id, nome, fase_torneio_id").eq("torneio_id", id),
+    supabase
+      .from("jogos_torneio")
+      .select("id, equipa_1_id, equipa_2_id, golos_equipa_1, golos_equipa_2, fase_torneio_id")
+      .eq("torneio_id", id),
+    supabase.from("regras_qualificacao_torneio").select("*").eq("torneio_id", id).order("ordem"),
+  ]);
 
-  const { data: equipas } = await supabase
-    .from("equipas_torneio")
-    .select("*, fase_torneio:fase_torneio_id(id, nome)")
-    .eq("torneio_id", id);
-
-  const { data: jogos } = await supabase
-    .from("jogos_torneio")
-    .select("*")
-    .eq("torneio_id", id);
-
-  const { data: regras } = await supabase
-    .from("regras_qualificacao_torneio")
-    .select("*")
-    .eq("torneio_id", id)
-    .order("ordem");
-
-  const { data: apuramentos } = await supabase
-    .from("apuramentos_torneio")
-    .select("*, regra:regra_id(nome), equipa:equipa_id(nome)")
-    .eq("torneio_id", id);
+  const grupos = (fases || []).filter((f) => f.tipo === "grupo");
+  const idsEliminatoria = new Set((fases || []).filter((f) => f.tipo === "eliminatoria").map((f) => f.id));
+  const temEliminatoria = (jogos || []).some((j) => j.fase_torneio_id && idsEliminatoria.has(j.fase_torneio_id));
 
   return (
     <div className="max-w-6xl">
@@ -61,11 +53,12 @@ export default async function PaginaVisualizarQualificacao({ params }: { params:
 
       <VisualizadorQualificacao
         torneioId={id}
-        fases={(fases || [])}
-        equipas={(equipas || [])}
-        jogos={(jogos || [])}
+        grupos={grupos}
+        equipas={equipas || []}
+        jogos={jogos || []}
         regras={(regras || []).map((r) => ({ ...r, posicoes: (r.posicoes as number[] | null) ?? [] }))}
-        apuramentos={(apuramentos || [])}
+        pontos={{ vitoria: torneio.vitoria_pontos ?? 3, empate: torneio.empate_pontos ?? 1, derrota: 0 }}
+        temEliminatoria={temEliminatoria}
       />
     </div>
   );

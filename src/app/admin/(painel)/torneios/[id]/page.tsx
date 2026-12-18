@@ -118,7 +118,7 @@ export default async function PaginaDetalhesTorneio({ params }: { params: Promis
       {torneio.formato === "grupos_eliminatoria" && (
         <div className="grid gap-3 sm:grid-cols-2">
           <Link
-            href={`/admin/torneios/${torneio.id}/qualificacao`}
+            href={`/admin/torneios/${torneio.id}/qualificacao/visualizar`}
             className="rounded-xl border border-borda bg-superficie p-4 transition-colors hover:bg-fundo"
           >
             <p className="font-semibold text-clube">📊 Qualificação</p>
