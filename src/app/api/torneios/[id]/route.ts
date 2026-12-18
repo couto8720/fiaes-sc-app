@@ -13,6 +13,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const { nome, descricao, formato, num_grupos, equipas_por_grupo, avancar_por_grupo, classificacao_direta, tem_terceiro_lugar, tem_quinto_lugar, tem_setimo_lugar, vitoria_pontos, empate_pontos, estado } = body;
 
+    const direta = formato === "grupos_eliminatoria" && Boolean(classificacao_direta);
+
     // Validar
     if (!nome || !formato) {
       return NextResponse.json({ error: "Dados obrigatórios faltam" }, { status: 400 });
@@ -28,11 +30,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         num_grupos,
         equipas_por_grupo,
         avancar_por_grupo,
-        classificacao_direta: formato === "grupos_eliminatoria" && Boolean(classificacao_direta),
-        tem_terceiro_lugar,
+        classificacao_direta: direta,
+        tem_terceiro_lugar: Boolean(tem_terceiro_lugar),
         tem_quinto_lugar: Boolean(tem_quinto_lugar),
-        // O 7.º/8.º sai dos cruzamentos do 5.º-8.º: sem eles não há jogo.
-        tem_setimo_lugar: Boolean(tem_quinto_lugar) && Boolean(tem_setimo_lugar),
+        // Com meias-finais, o 7.º/8.º sai dos cruzamentos do 5.º-8.º: sem eles não há jogo.
+        // Sem meias-finais (classificação direta) é o 4.º A × 4.º B, independente do 5.º/6.º.
+        tem_setimo_lugar: (direta || Boolean(tem_quinto_lugar)) && Boolean(tem_setimo_lugar),
         vitoria_pontos,
         empate_pontos,
         estado,

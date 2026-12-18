@@ -32,18 +32,43 @@ test("todos contra todos: grupo de 3 tem os 3 jogos diferentes", () => {
   );
 });
 
+const TODOS = { terceiro: true, quinto: true, setimo: true };
+
 test("classificação direta: 1.º × 1.º final, 2.º × 2.º 3.º lugar, 3.º × 3.º 5.º lugar", () => {
   const a = [{ id: "A1" }, { id: "A2" }, { id: "A3" }];
   const b = [{ id: "B1" }, { id: "B2" }, { id: "B3" }];
   assert.deepEqual(
-    jogosClassificacaoDireta(a, b).map((j) => `${j.disputa}:${j.equipa1}×${j.equipa2}`),
+    jogosClassificacaoDireta(a, b, { terceiro: true, quinto: true, setimo: false }).map(
+      (j) => `${j.disputa}:${j.equipa1}×${j.equipa2}`,
+    ),
     ["final:A1×B1", "terceiro:A2×B2", "quinto:A3×B3"],
   );
   assert.deepEqual(
-    jogosClassificacaoDireta([...a, { id: "A4" }], [...b, { id: "B4" }]).map((j) => j.disputa),
+    jogosClassificacaoDireta([...a, { id: "A4" }], [...b, { id: "B4" }], TODOS).map((j) => j.disputa),
     ["final", "terceiro", "quinto", "setimo"],
   );
-  assert.throws(() => jogosClassificacaoDireta(a, b.slice(0, 2)), /mesmo número/);
+});
+
+test("classificação direta: cada botão liga o seu jogo", () => {
+  const a = [{ id: "A1" }, { id: "A2" }, { id: "A3" }, { id: "A4" }];
+  const b = [{ id: "B1" }, { id: "B2" }, { id: "B3" }, { id: "B4" }];
+  const nenhum = { terceiro: false, quinto: false, setimo: false };
+  assert.deepEqual(jogosClassificacaoDireta(a, b, nenhum).map((j) => j.disputa), ["final"]);
+  // 7.º/8.º sem 5.º/6.º: é o 4.º × 4.º
+  assert.deepEqual(
+    jogosClassificacaoDireta(a, b, { ...nenhum, setimo: true }).map((j) => `${j.disputa}:${j.equipa1}×${j.equipa2}`),
+    ["final:A1×B1", "setimo:A4×B4"],
+  );
+});
+
+test("classificação direta: grupos de 3 não têm 7.º/8.º", () => {
+  const a = [{ id: "A1" }, { id: "A2" }, { id: "A3" }];
+  const b = [{ id: "B1" }, { id: "B2" }, { id: "B3" }];
+  assert.throws(() => jogosClassificacaoDireta(a, b, TODOS), /7\.º\/8\.º lugar precisa de pelo menos 4/);
+  assert.throws(
+    () => jogosClassificacaoDireta(a, b.slice(0, 2), { terceiro: true, quinto: true, setimo: false }),
+    /5\.º\/6\.º lugar precisa/,
+  );
 });
 
 test("torneio de 2 grupos de 3: grupos → classificação direta → 1.º ao 6.º", () => {
@@ -64,7 +89,7 @@ test("torneio de 2 grupos de 3: grupos → classificação direta → 1.º ao 6.
   // D: 3 pts (3-1, 0-1 → DG +1); E: 3 pts (0-2, 1-0 → DG -1); F: 3 pts (2-0, 1-3 → DG 0). Confronto direto em ciclo → DG.
   assert.deepEqual(b.map((e) => e.id), ["D", "F", "E"]);
 
-  const r1 = jogosClassificacaoDireta(a, b);
+  const r1 = jogosClassificacaoDireta(a, b, { terceiro: true, quinto: true, setimo: false });
   assert.deepEqual(r1.map((j) => `${j.disputa}:${j.equipa1}×${j.equipa2}`), ["final:A×D", "terceiro:B×F", "quinto:C×E"]);
 
   const resultados: Record<string, Partial<JogoEliminatoria>> = {

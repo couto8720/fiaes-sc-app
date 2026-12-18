@@ -60,6 +60,11 @@ export default async function PaginaVisualizarQualificacao({ params }: { params:
         pontos={{ vitoria: torneio.vitoria_pontos ?? 3, empate: torneio.empate_pontos ?? 1, derrota: 0 }}
         temEliminatoria={temEliminatoria}
         classificacaoDireta={!!torneio.classificacao_direta}
+        opcoesDireta={{
+          terceiro: !!torneio.tem_terceiro_lugar,
+          quinto: !!torneio.tem_quinto_lugar,
+          setimo: !!torneio.tem_setimo_lugar,
+        }}
       />
     </div>
   );

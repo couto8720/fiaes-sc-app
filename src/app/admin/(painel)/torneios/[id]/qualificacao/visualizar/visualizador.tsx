@@ -47,7 +47,11 @@ interface VisualizadorQualificacaoProps {
   pontos: PontosPorResultado;
   temEliminatoria: boolean;
   classificacaoDireta: boolean;
+  opcoesDireta: { terceiro: boolean; quinto: boolean; setimo: boolean };
 }
+
+// Posição nos grupos de cada jogo da classificação direta.
+const POSICAO: Record<string, number> = { final: 1, terceiro: 2, quinto: 3, setimo: 4 };
 
 export function VisualizadorQualificacao({
   torneioId,
@@ -58,6 +62,7 @@ export function VisualizadorQualificacao({
   pontos,
   temEliminatoria,
   classificacaoDireta,
+  opcoesDireta,
 }: VisualizadorQualificacaoProps) {
   const router = useRouter();
   const [carregando, setCarregando] = useState(false);
@@ -80,7 +85,7 @@ export function VisualizadorQualificacao({
     if (grupos.length !== 2) erroDireto = `A classificação direta precisa de 2 grupos (há ${grupos.length}).`;
     else {
       try {
-        jogosDiretos = jogosClassificacaoDireta(classificacoes[0], classificacoes[1]);
+        jogosDiretos = jogosClassificacaoDireta(classificacoes[0], classificacoes[1], opcoesDireta);
       } catch (e) {
         erroDireto = e instanceof Error ? e.message : "Grupos inválidos";
       }
@@ -189,12 +194,12 @@ export function VisualizadorQualificacao({
             {faltam > 0 ? "Provisório: ainda há jogos dos grupos sem resultado." : "Mesma posição de cada grupo, sem meias-finais."}
           </p>
           <div className="space-y-2">
-            {jogosDiretos.map((j, i) => (
+            {jogosDiretos.map((j) => (
               <div key={j.disputa} className="flex items-center justify-between gap-3 rounded-lg bg-fundo p-3">
                 <span className="text-sm font-semibold text-clube">{ROTULO_DISPUTA[j.disputa]}</span>
                 <span className="text-right font-medium">
-                  {nomeDe.get(j.equipa1)} <span className="text-suave">({i + 1}º {grupos[0].nome})</span> ×{" "}
-                  {nomeDe.get(j.equipa2)} <span className="text-suave">({i + 1}º {grupos[1].nome})</span>
+                  {nomeDe.get(j.equipa1)} <span className="text-suave">({POSICAO[j.disputa]}º {grupos[0].nome})</span> ×{" "}
+                  {nomeDe.get(j.equipa2)} <span className="text-suave">({POSICAO[j.disputa]}º {grupos[1].nome})</span>
                 </span>
               </div>
             ))}

@@ -42,7 +42,11 @@ export async function POST(
         )
       );
       try {
-        novos = jogosClassificacaoDireta(a, b);
+        novos = jogosClassificacaoDireta(a, b, {
+          terceiro: !!torneio.tem_terceiro_lugar,
+          quinto: !!torneio.tem_quinto_lugar,
+          setimo: !!torneio.tem_setimo_lugar,
+        });
       } catch (e) {
         return erro(e instanceof Error ? e.message : "Grupos inválidos");
       }

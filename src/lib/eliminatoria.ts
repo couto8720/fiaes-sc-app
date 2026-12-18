@@ -130,25 +130,30 @@ export function jogosRodada2(
   return novos;
 }
 
-/** Que jogo decide cada posição na classificação direta: 1.º × 1.º é a final, 2.º × 2.º o 3.º/4.º, ... */
-const DISPUTA_POR_POSICAO: Disputa[] = ["final", "terceiro", "quinto", "setimo"];
-
-/** Classificação direta entre 2 grupos (sem meias-finais): o 1.º A joga com o 1.º B (final), o 2.º com
- *  o 2.º (3.º/4.º), o 3.º com o 3.º (5.º/6.º) e o 4.º com o 4.º (7.º/8.º). Recebe as classificações ordenadas. */
+/** Classificação direta entre 2 grupos (sem meias-finais): o 1.º A joga com o 1.º B a final e, se
+ *  ligados, o 2.º com o 2.º o 3.º/4.º, o 3.º com o 3.º o 5.º/6.º e o 4.º com o 4.º o 7.º/8.º.
+ *  Recebe as classificações ordenadas. Dá erro se um jogo pedido não tiver equipas nos 2 grupos. */
 export function jogosClassificacaoDireta(
   grupoA: { id: string }[],
   grupoB: { id: string }[],
+  opcoes: { terceiro: boolean; quinto: boolean; setimo: boolean },
 ): { equipa1: string; equipa2: string; disputa: Disputa }[] {
-  if (grupoA.length !== grupoB.length) {
-    throw new Error(
-      `Na classificação direta os 2 grupos têm de ter o mesmo número de equipas (${grupoA.length} e ${grupoB.length})`
-    );
-  }
-  if (grupoA.length === 0) throw new Error("Os grupos não têm equipas");
-  if (grupoA.length > DISPUTA_POR_POSICAO.length) {
-    throw new Error(`A classificação direta vai até ao 8.º lugar: cada grupo pode ter no máximo ${DISPUTA_POR_POSICAO.length} equipas`);
-  }
-  return grupoA.map((a, i) => ({ equipa1: a.id, equipa2: grupoB[i].id, disputa: DISPUTA_POR_POSICAO[i] }));
+  const pedidos: { posicao: number; disputa: Disputa; nome: string }[] = [
+    { posicao: 1, disputa: "final", nome: "A final" },
+    ...(opcoes.terceiro ? [{ posicao: 2, disputa: "terceiro" as Disputa, nome: "O 3.º/4.º lugar" }] : []),
+    ...(opcoes.quinto ? [{ posicao: 3, disputa: "quinto" as Disputa, nome: "O 5.º/6.º lugar" }] : []),
+    ...(opcoes.setimo ? [{ posicao: 4, disputa: "setimo" as Disputa, nome: "O 7.º/8.º lugar" }] : []),
+  ];
+  return pedidos.map(({ posicao, disputa, nome }) => {
+    const a = grupoA[posicao - 1];
+    const b = grupoB[posicao - 1];
+    if (!a || !b) {
+      throw new Error(
+        `${nome} precisa de pelo menos ${posicao} equipa(s) em cada grupo (os grupos têm ${grupoA.length} e ${grupoB.length})`
+      );
+    }
+    return { equipa1: a.id, equipa2: b.id, disputa };
+  });
 }
 
 /** Cruzamentos do 5.º ao 8.º lugar a partir das classificações (já ordenadas) de 2 grupos. */
