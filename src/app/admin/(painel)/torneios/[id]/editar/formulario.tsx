@@ -28,6 +28,9 @@ export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
     estado: torneio.estado || "planejamento",
   });
 
+  // Sem meias-finais: a final é 1.º A × 1.º B e cada lugar é a mesma posição dos 2 grupos.
+  const direta = form.formato === "grupos_eliminatoria" && form.classificacao_direta;
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setCarregando(true);
@@ -159,26 +162,41 @@ export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
           <legend className="font-semibold">Configuração da Eliminatória</legend>
 
           {form.formato === "grupos_eliminatoria" && (
-            <label className="flex items-start gap-3 rounded-lg border border-clube/10 bg-clube/5 p-3">
-              <input
-                type="checkbox"
-                checked={form.classificacao_direta}
-                onChange={(e) => setForm({ ...form, classificacao_direta: e.target.checked })}
-                className="h-4 w-4 cursor-pointer rounded border border-borda bg-fundo accent-clube mt-1"
-              />
-              <div>
-                <span className="font-medium block">🔁 Classificação direta entre os 2 grupos (sem meias-finais)</span>
-                <span className="text-xs text-suave">
-                  1º A × 1º B joga a final, 2º × 2º o 3º/4º lugar, 3º × 3º o 5º/6º e 4º × 4º o 7º/8º.
-                  Os 2 grupos têm de ter o mesmo número de equipas; as regras de qualificação não são usadas.
-                </span>
-              </div>
-            </label>
+            <div className="space-y-2 rounded-lg border border-clube/10 bg-clube/5 p-3">
+              <p className="text-sm font-medium text-clube">🏁 Como se chega à final</p>
+              <label className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  name="caminho_final"
+                  checked={!form.classificacao_direta}
+                  onChange={() => setForm({ ...form, classificacao_direta: false })}
+                  className="mt-1 h-4 w-4 cursor-pointer accent-clube"
+                />
+                <div>
+                  <span className="block font-medium">Com meias-finais</span>
+                  <span className="text-xs text-suave">1º A × 2º B e 1º B × 2º A; os vencedores jogam a final.</span>
+                </div>
+              </label>
+              <label className="flex items-start gap-3">
+                <input
+                  type="radio"
+                  name="caminho_final"
+                  checked={form.classificacao_direta}
+                  onChange={() => setForm({ ...form, classificacao_direta: true })}
+                  className="mt-1 h-4 w-4 cursor-pointer accent-clube"
+                />
+                <div>
+                  <span className="block font-medium">Direto entre os 2 grupos (sem meias-finais)</span>
+                  <span className="text-xs text-suave">
+                    1º A × 1º B joga logo a final; os outros lugares são a mesma posição de cada grupo (escolha abaixo).
+                  </span>
+                </div>
+              </label>
+            </div>
           )}
 
-          {!(form.formato === "grupos_eliminatoria" && form.classificacao_direta) && (
           <div className="space-y-3 rounded-lg bg-clube/5 p-3 border border-clube/10">
-            <p className="text-sm font-medium text-clube mb-3">🏆 Disputas e Prêmios</p>
+            <p className="text-sm font-medium text-clube mb-3">🏆 Jogos de classificação</p>
 
             <label className="flex items-start gap-3">
               <input
@@ -189,7 +207,9 @@ export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
               />
               <div>
                 <span className="font-medium block">🥉 Disputa de 3º e 4º Lugar</span>
-                <span className="text-xs text-suave">Realiza jogo entre os perdedores das semi-finais para decidir o 3º lugar</span>
+                <span className="text-xs text-suave">
+                  {direta ? "2º A × 2º B." : "Jogo entre os derrotados das meias-finais."}
+                </span>
               </div>
             </label>
 
@@ -201,14 +221,18 @@ export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
                   setForm({
                     ...form,
                     tem_quinto_lugar: e.target.checked,
-                    tem_setimo_lugar: e.target.checked ? form.tem_setimo_lugar : false,
+                    tem_setimo_lugar: e.target.checked || direta ? form.tem_setimo_lugar : false,
                   })
                 }
                 className="h-4 w-4 cursor-pointer rounded border border-borda bg-fundo accent-clube mt-1"
               />
               <div>
                 <span className="font-medium block">🏅 Disputa de 5º e 6º Lugar</span>
-                <span className="text-xs text-suave">O 3º e o 4º de cada grupo cruzam (3º A × 4º B e 3º B × 4º A); os vencedores jogam o 5º/6º lugar. Precisa de 2 grupos com pelo menos 4 equipas.</span>
+                <span className="text-xs text-suave">
+                  {direta
+                    ? "3º A × 3º B. Precisa de pelo menos 3 equipas em cada grupo."
+                    : "O 3º e o 4º de cada grupo cruzam (3º A × 4º B e 3º B × 4º A); os vencedores jogam o 5º/6º lugar. Precisa de 2 grupos com pelo menos 4 equipas."}
+                </span>
               </div>
             </label>
 
@@ -216,20 +240,28 @@ export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
               <input
                 type="checkbox"
                 checked={form.tem_setimo_lugar}
-                disabled={!form.tem_quinto_lugar}
+                disabled={!direta && !form.tem_quinto_lugar}
                 onChange={(e) => setForm({ ...form, tem_setimo_lugar: e.target.checked })}
                 className="h-4 w-4 cursor-pointer rounded border border-borda bg-fundo accent-clube mt-1 disabled:cursor-not-allowed disabled:opacity-50"
               />
               <div>
                 <span className="font-medium block">🏅 Disputa de 7º e 8º Lugar</span>
-                <span className="text-xs text-suave">Os derrotados dos cruzamentos jogam o 7º/8º lugar. Só com a disputa de 5º e 6º lugar.</span>
+                <span className="text-xs text-suave">
+                  {direta
+                    ? "4º A × 4º B. Precisa de 4 equipas em cada grupo."
+                    : "Os derrotados dos cruzamentos jogam o 7º/8º lugar. Só com a disputa de 5º e 6º lugar."}
+                </span>
               </div>
             </label>
           </div>
-          )}
 
           <div className="text-xs text-suave bg-suave/5 p-2 rounded border border-suave/10">
-            <p>💡 <strong>Dica:</strong> O número de equipas na eliminatória é definido pelas Regras de Qualificação (quantas equipas avançam dos grupos).</p>
+            <p>
+              💡 <strong>Dica:</strong>{" "}
+              {direta
+                ? "Sem meias-finais não são usadas regras de qualificação: contam só as posições nos grupos."
+                : "O número de equipas na eliminatória é definido pelas Regras de Qualificação (quantas equipas avançam dos grupos)."}
+            </p>
           </div>
         </fieldset>
       )}

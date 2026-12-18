@@ -73,7 +73,7 @@ export default async function PaginaEliminatoria({ params }: { params: Promise<{
       </Link>
 
       <h1 className="mb-2 text-3xl font-black tracking-tight">🏆 Eliminatória</h1>
-      <p className="mb-6 text-suave">Meias-finais, final e jogos de classificação</p>
+      <p className="mb-6 text-suave">Final e jogos de classificação</p>
 
       {!faseEliminatoria || !jogos || jogos.length === 0 ? (
         <div className="rounded-2xl border border-borda-aviso bg-aviso/10 p-6">
