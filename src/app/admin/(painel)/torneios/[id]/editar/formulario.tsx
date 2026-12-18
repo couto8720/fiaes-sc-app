@@ -19,6 +19,7 @@ export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
     num_grupos: torneio.num_grupos || 2,
     equipas_por_grupo: torneio.equipas_por_grupo || 4,
     avancar_por_grupo: torneio.avancar_por_grupo || 2,
+    classificacao_direta: torneio.classificacao_direta || false,
     tem_terceiro_lugar: torneio.tem_terceiro_lugar || false,
     tem_quinto_lugar: torneio.tem_quinto_lugar || false,
     tem_setimo_lugar: torneio.tem_setimo_lugar || false,
@@ -157,6 +158,25 @@ export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
         <fieldset className="space-y-4 rounded-xl border border-borda p-4">
           <legend className="font-semibold">Configuração da Eliminatória</legend>
 
+          {form.formato === "grupos_eliminatoria" && (
+            <label className="flex items-start gap-3 rounded-lg border border-clube/10 bg-clube/5 p-3">
+              <input
+                type="checkbox"
+                checked={form.classificacao_direta}
+                onChange={(e) => setForm({ ...form, classificacao_direta: e.target.checked })}
+                className="h-4 w-4 cursor-pointer rounded border border-borda bg-fundo accent-clube mt-1"
+              />
+              <div>
+                <span className="font-medium block">🔁 Classificação direta entre os 2 grupos (sem meias-finais)</span>
+                <span className="text-xs text-suave">
+                  1º A × 1º B joga a final, 2º × 2º o 3º/4º lugar, 3º × 3º o 5º/6º e 4º × 4º o 7º/8º.
+                  Os 2 grupos têm de ter o mesmo número de equipas; as regras de qualificação não são usadas.
+                </span>
+              </div>
+            </label>
+          )}
+
+          {!(form.formato === "grupos_eliminatoria" && form.classificacao_direta) && (
           <div className="space-y-3 rounded-lg bg-clube/5 p-3 border border-clube/10">
             <p className="text-sm font-medium text-clube mb-3">🏆 Disputas e Prêmios</p>
 
@@ -206,6 +226,7 @@ export function FormularioEditarTorneio({ torneio }: { torneio: Torneio }) {
               </div>
             </label>
           </div>
+          )}
 
           <div className="text-xs text-suave bg-suave/5 p-2 rounded border border-suave/10">
             <p>💡 <strong>Dica:</strong> O número de equipas na eliminatória é definido pelas Regras de Qualificação (quantas equipas avançam dos grupos).</p>

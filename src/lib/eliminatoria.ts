@@ -130,6 +130,27 @@ export function jogosRodada2(
   return novos;
 }
 
+/** Que jogo decide cada posição na classificação direta: 1.º × 1.º é a final, 2.º × 2.º o 3.º/4.º, ... */
+const DISPUTA_POR_POSICAO: Disputa[] = ["final", "terceiro", "quinto", "setimo"];
+
+/** Classificação direta entre 2 grupos (sem meias-finais): o 1.º A joga com o 1.º B (final), o 2.º com
+ *  o 2.º (3.º/4.º), o 3.º com o 3.º (5.º/6.º) e o 4.º com o 4.º (7.º/8.º). Recebe as classificações ordenadas. */
+export function jogosClassificacaoDireta(
+  grupoA: { id: string }[],
+  grupoB: { id: string }[],
+): { equipa1: string; equipa2: string; disputa: Disputa }[] {
+  if (grupoA.length !== grupoB.length) {
+    throw new Error(
+      `Na classificação direta os 2 grupos têm de ter o mesmo número de equipas (${grupoA.length} e ${grupoB.length})`
+    );
+  }
+  if (grupoA.length === 0) throw new Error("Os grupos não têm equipas");
+  if (grupoA.length > DISPUTA_POR_POSICAO.length) {
+    throw new Error(`A classificação direta vai até ao 8.º lugar: cada grupo pode ter no máximo ${DISPUTA_POR_POSICAO.length} equipas`);
+  }
+  return grupoA.map((a, i) => ({ equipa1: a.id, equipa2: grupoB[i].id, disputa: DISPUTA_POR_POSICAO[i] }));
+}
+
 /** Cruzamentos do 5.º ao 8.º lugar a partir das classificações (já ordenadas) de 2 grupos. */
 export function cruzamentos5a8(grupoA: { id: string }[], grupoB: { id: string }[]): [string, string][] {
   if (grupoA.length < 4 || grupoB.length < 4) {

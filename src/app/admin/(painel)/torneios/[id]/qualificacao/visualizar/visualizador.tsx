@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { classificarGrupo, type PontosPorResultado } from "@/lib/desempateTorneio";
 import { apurarEquipas, jogosPorJogar } from "@/lib/qualificacao";
+import { jogosClassificacaoDireta, ROTULO_DISPUTA } from "@/lib/eliminatoria";
 
 interface Fase {
   id: string;
@@ -45,6 +46,7 @@ interface VisualizadorQualificacaoProps {
   regras: Regra[];
   pontos: PontosPorResultado;
   temEliminatoria: boolean;
+  classificacaoDireta: boolean;
 }
 
 export function VisualizadorQualificacao({
@@ -55,13 +57,35 @@ export function VisualizadorQualificacao({
   regras,
   pontos,
   temEliminatoria,
+  classificacaoDireta,
 }: VisualizadorQualificacaoProps) {
   const router = useRouter();
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
 
   const faltam = jogosPorJogar(grupos, jogos);
-  const apuradas = apurarEquipas(grupos, equipas, jogos, regras, pontos);
+  const classificacoes = grupos.map((grupo) =>
+    classificarGrupo(
+      equipas.filter((e) => e.fase_torneio_id === grupo.id),
+      jogos.filter((j) => j.fase_torneio_id === grupo.id),
+      pontos,
+    ),
+  );
+  const apuradas = classificacaoDireta ? [] : apurarEquipas(grupos, equipas, jogos, regras, pontos);
+
+  // Classificação direta: 1.º × 1.º (final), 2.º × 2.º (3.º/4.º), ...
+  let jogosDiretos: ReturnType<typeof jogosClassificacaoDireta> = [];
+  let erroDireto = "";
+  if (classificacaoDireta) {
+    if (grupos.length !== 2) erroDireto = `A classificação direta precisa de 2 grupos (há ${grupos.length}).`;
+    else {
+      try {
+        jogosDiretos = jogosClassificacaoDireta(classificacoes[0], classificacoes[1]);
+      } catch (e) {
+        erroDireto = e instanceof Error ? e.message : "Grupos inválidos";
+      }
+    }
+  }
   const posicaoApurada = new Map(apuradas.map((a) => [a.equipaId, a]));
   const nomeDe = new Map(equipas.map((e) => [e.id, e.nome]));
   const nomeGrupo = new Map(grupos.map((g) => [g.id, g.nome]));
@@ -96,8 +120,9 @@ export function VisualizadorQualificacao({
     }
   }
 
-  const motivoBloqueio =
-    regras.length === 0
+  const motivoBloqueio = classificacaoDireta
+    ? erroDireto || (faltam > 0 ? `Faltam ${faltam} resultado(s) dos jogos dos grupos.` : "")
+    : regras.length === 0
       ? "Configure primeiro as regras de qualificação."
       : faltam > 0
         ? `Faltam ${faltam} resultado(s) dos jogos dos grupos.`
@@ -116,12 +141,8 @@ export function VisualizadorQualificacao({
       {/* Classificações */}
       <div className="space-y-4">
         <h2 className="text-2xl font-bold">📊 Classificações</h2>
-        {grupos.map((grupo) => {
-          const classificacao = classificarGrupo(
-            equipas.filter((e) => e.fase_torneio_id === grupo.id),
-            jogos.filter((j) => j.fase_torneio_id === grupo.id),
-            pontos,
-          );
+        {grupos.map((grupo, g) => {
+          const classificacao = classificacoes[g];
           return (
             <div key={grupo.id} className="rounded-2xl border border-borda bg-superficie p-6">
               <h3 className="mb-4 text-xl font-bold">{grupo.nome}</h3>
@@ -160,7 +181,29 @@ export function VisualizadorQualificacao({
         })}
       </div>
 
+      {/* Classificação direta: jogos previstos */}
+      {classificacaoDireta && jogosDiretos.length > 0 && (
+        <div className="rounded-2xl border border-borda bg-superficie p-6">
+          <h2 className="mb-1 text-2xl font-bold">🔁 Jogos de Classificação</h2>
+          <p className="mb-4 text-sm text-suave">
+            {faltam > 0 ? "Provisório: ainda há jogos dos grupos sem resultado." : "Mesma posição de cada grupo, sem meias-finais."}
+          </p>
+          <div className="space-y-2">
+            {jogosDiretos.map((j, i) => (
+              <div key={j.disputa} className="flex items-center justify-between gap-3 rounded-lg bg-fundo p-3">
+                <span className="text-sm font-semibold text-clube">{ROTULO_DISPUTA[j.disputa]}</span>
+                <span className="text-right font-medium">
+                  {nomeDe.get(j.equipa1)} <span className="text-suave">({i + 1}º {grupos[0].nome})</span> ×{" "}
+                  {nomeDe.get(j.equipa2)} <span className="text-suave">({i + 1}º {grupos[1].nome})</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Regras de Qualificação */}
+      {!classificacaoDireta && (
       <div className="rounded-2xl border border-borda bg-superficie p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-2xl font-bold">📋 Regras de Qualificação</h2>
@@ -186,6 +229,7 @@ export function VisualizadorQualificacao({
           <p className="text-suave">Ainda não há regras.</p>
         )}
       </div>
+      )}
 
       {/* Meias-finais previstas */}
       {apuradas.length > 0 && (

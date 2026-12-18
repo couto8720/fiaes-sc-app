@@ -59,6 +59,7 @@ export default async function PaginaVisualizarQualificacao({ params }: { params:
         regras={(regras || []).map((r) => ({ ...r, posicoes: (r.posicoes as number[] | null) ?? [] }))}
         pontos={{ vitoria: torneio.vitoria_pontos ?? 3, empate: torneio.empate_pontos ?? 1, derrota: 0 }}
         temEliminatoria={temEliminatoria}
+        classificacaoDireta={!!torneio.classificacao_direta}
       />
     </div>
   );

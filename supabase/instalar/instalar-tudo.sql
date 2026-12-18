@@ -1306,6 +1306,16 @@ begin
 end;
 $$;
 
+-- ===== 20261218140000_classificacao_direta.sql =====
+-- Eliminatória com jogos de classificação diretos entre 2 grupos (sem meias-finais):
+-- 1.º A × 1.º B = final, 2.º × 2.º = 3.º/4.º lugar, 3.º × 3.º = 5.º/6.º, 4.º × 4.º = 7.º/8.º.
+
+alter table public.torneios
+  add column if not exists classificacao_direta boolean not null default false;
+
+comment on column public.torneios.classificacao_direta is
+  'Se a eliminatória são só jogos entre as mesmas posições dos 2 grupos (1.º×1.º final, 2.º×2.º 3.º lugar, ...), sem meias-finais';
+
 -- ===== Registo das migrações (para a CLI do Supabase saber o que já está aplicado) =====
 create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
@@ -1343,4 +1353,5 @@ insert into supabase_migrations.schema_migrations (version, name, statements) va
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261215120000', 'mensagens_suporte', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261216120000', 'classificacao_5_8', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261218120000', 'penaltis_eliminatoria', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261218140000', 'classificacao_direta', '{}') on conflict (version) do nothing;
 notify pgrst, 'reload schema';
