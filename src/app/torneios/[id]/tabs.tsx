@@ -4,7 +4,7 @@ import type { Torneio, EquipaTorneio, JogoTorneio, FaseTorneio } from "@/lib/sup
 import { useState } from "react";
 import { Info, Users, CalendarDays, Trophy, MapPin, Clock } from "lucide-react";
 import { ordenarClassificacao } from "@/lib/desempateTorneio";
-import { ROTULO_DISPUTA, type Disputa } from "@/lib/eliminatoria";
+import { ROTULO_DISPUTA, textoPenaltis, type Disputa } from "@/lib/eliminatoria";
 
 type Fase = Pick<FaseTorneio, "id" | "nome" | "tipo" | "tipo_jogo" | "numero_grupo">;
 
@@ -134,6 +134,9 @@ export function TabsTorneioCliente({
           </div>
           <p className="break-words text-left text-sm font-semibold">{nome2}</p>
         </div>
+        {textoPenaltis(jogo) && (
+          <p className="mt-1 text-center text-xs font-semibold text-suave">Penáltis: {textoPenaltis(jogo)}</p>
+        )}
         {(jogo.data_hora || campo || rotulo) && (
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-suave">
             {jogo.data_hora && (

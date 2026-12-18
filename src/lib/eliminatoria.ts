@@ -24,6 +24,8 @@ export type JogoEliminatoria = {
   golos_equipa_2: number | null;
   rodada: number | null;
   disputa?: string | null;
+  penaltis_equipa_1?: number | null;
+  penaltis_equipa_2?: number | null;
 };
 
 export type JogosIdentificados<J extends JogoEliminatoria> = {
@@ -53,14 +55,49 @@ export function identificarJogos<J extends JogoEliminatoria>(jogos: J[]): JogosI
 
 export const temResultado = (j: JogoEliminatoria) => j.golos_equipa_1 !== null && j.golos_equipa_2 !== null;
 
-/** Vencedor e derrotado de um jogo. null se ainda não tem resultado ou se está empatado
- *  (na eliminatória o resultado tem de ter um vencedor, por exemplo já com os penáltis). */
+export const temPenaltis = (j: JogoEliminatoria) =>
+  j.penaltis_equipa_1 != null && j.penaltis_equipa_2 != null;
+
+/** Texto do desempate por penáltis, ex.: "4-3 g.p."; vazio se não houve. */
+export const textoPenaltis = (j: JogoEliminatoria) =>
+  temPenaltis(j) ? `${j.penaltis_equipa_1}-${j.penaltis_equipa_2} g.p.` : "";
+
+/** Vencedor e derrotado de um jogo. Empatado, decide-se pelos penáltis; null se ainda não tem
+ *  resultado ou se está empatado sem penáltis (ou com penáltis iguais). */
 export function vencedorPerdedor(j: JogoEliminatoria): { vencedor: string; perdedor: string } | null {
   if (!temResultado(j) || !j.equipa_1_id || !j.equipa_2_id) return null;
-  if (j.golos_equipa_1 === j.golos_equipa_2) return null;
-  return j.golos_equipa_1! > j.golos_equipa_2!
+  let a = j.golos_equipa_1!;
+  let b = j.golos_equipa_2!;
+  if (a === b) {
+    if (!temPenaltis(j)) return null;
+    a = j.penaltis_equipa_1!;
+    b = j.penaltis_equipa_2!;
+    if (a === b) return null;
+  }
+  return a > b
     ? { vencedor: j.equipa_1_id, perdedor: j.equipa_2_id }
     : { vencedor: j.equipa_2_id, perdedor: j.equipa_1_id };
+}
+
+/** Penáltis para guardar: só num jogo empatado e com os dois valores; senão ficam a null.
+ *  Dá erro se vierem valores inválidos ou iguais. */
+export function validarPenaltis(
+  golos1: number | null,
+  golos2: number | null,
+  pen1: unknown,
+  pen2: unknown,
+): { penaltis_equipa_1: number | null; penaltis_equipa_2: number | null } {
+  const vazio = (v: unknown) => v === null || v === undefined || v === "";
+  const nenhum = { penaltis_equipa_1: null, penaltis_equipa_2: null };
+  if (golos1 === null || golos2 === null || golos1 !== golos2) return nenhum;
+  if (vazio(pen1) && vazio(pen2)) return nenhum;
+  const p1 = Number(pen1);
+  const p2 = Number(pen2);
+  if (vazio(pen1) || vazio(pen2) || !Number.isInteger(p1) || !Number.isInteger(p2) || p1 < 0 || p2 < 0) {
+    throw new Error("Escreva os penáltis marcados pelas duas equipas");
+  }
+  if (p1 === p2) throw new Error("Os penáltis não podem acabar empatados");
+  return { penaltis_equipa_1: p1, penaltis_equipa_2: p2 };
 }
 
 /** Jogos da rodada 2 a partir dos jogos da rodada 1: final e (se houver) 3.º/4.º com as meias-finais;
@@ -75,7 +112,7 @@ export function jogosRodada2(
     const res = lista.map(vencedorPerdedor);
     if (res.some((r) => r === null)) {
       throw new Error(
-        `Há ${nome} sem resultado ou empatados. Na eliminatória o resultado tem de ter um vencedor (por exemplo, já com os penáltis).`
+        `Há ${nome} sem resultado ou empatados sem penáltis. Num empate, escreva o resultado dos penáltis.`
       );
     }
     return res as { vencedor: string; perdedor: string }[];
