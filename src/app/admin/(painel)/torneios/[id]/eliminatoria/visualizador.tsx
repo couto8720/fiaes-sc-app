@@ -157,7 +157,8 @@ export function VisualizadorEliminatoria({
         </p>
       )}
 
-      {/* Equipas Apuradas */}
+      {/* Equipas Apuradas (não há na classificação direta, sem meias-finais) */}
+      {apuramentos.length > 0 && (
       <div className="rounded-2xl border border-borda bg-superficie p-6">
         <h2 className="mb-4 text-xl font-bold">✅ Equipas Apuradas</h2>
         <div className="flex flex-wrap gap-2">
@@ -168,8 +169,10 @@ export function VisualizadorEliminatoria({
           ))}
         </div>
       </div>
+      )}
 
       <div className="space-y-8">
+        {meias.length > 0 && (
         <Seccao
           titulo="🥈 Meias-finais"
           acao={
@@ -186,6 +189,7 @@ export function VisualizadorEliminatoria({
         >
           {meias.map((j) => cartao(j, "—", "—"))}
         </Seccao>
+        )}
 
         {cruzamentos.length > 0 && (
           <Seccao titulo="🔀 Cruzamentos do 5º ao 8º lugar" ajuda="3º A × 4º B e 3º B × 4º A">

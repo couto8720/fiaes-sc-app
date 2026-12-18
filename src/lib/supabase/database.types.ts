@@ -905,6 +905,7 @@ export type Database = {
         Row: {
           atualizado_em: string
           avancar_por_grupo: number | null
+          classificacao_direta: boolean
           criado_em: string
           criado_por: string
           data_fim: string | null
@@ -927,6 +928,7 @@ export type Database = {
         Insert: {
           atualizado_em?: string
           avancar_por_grupo?: number | null
+          classificacao_direta?: boolean
           criado_em?: string
           criado_por: string
           data_fim?: string | null
@@ -948,6 +950,7 @@ export type Database = {
         Update: {
           atualizado_em?: string
           avancar_por_grupo?: number | null
+          classificacao_direta?: boolean
           criado_em?: string
           criado_por?: string
           data_fim?: string | null

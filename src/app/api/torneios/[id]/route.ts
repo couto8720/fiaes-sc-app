@@ -11,7 +11,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const supabase = await createClient();
     const body = await req.json();
 
-    const { nome, descricao, formato, num_grupos, equipas_por_grupo, avancar_por_grupo, tem_terceiro_lugar, tem_quinto_lugar, tem_setimo_lugar, vitoria_pontos, empate_pontos, estado } = body;
+    const { nome, descricao, formato, num_grupos, equipas_por_grupo, avancar_por_grupo, classificacao_direta, tem_terceiro_lugar, tem_quinto_lugar, tem_setimo_lugar, vitoria_pontos, empate_pontos, estado } = body;
 
     // Validar
     if (!nome || !formato) {
@@ -28,6 +28,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         num_grupos,
         equipas_por_grupo,
         avancar_por_grupo,
+        classificacao_direta: formato === "grupos_eliminatoria" && Boolean(classificacao_direta),
         tem_terceiro_lugar,
         tem_quinto_lugar: Boolean(tem_quinto_lugar),
         // O 7.º/8.º sai dos cruzamentos do 5.º-8.º: sem eles não há jogo.
