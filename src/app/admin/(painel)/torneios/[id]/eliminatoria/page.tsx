@@ -30,7 +30,7 @@ export default async function PaginaEliminatoria({ params }: { params: Promise<{
     .select("*")
     .eq("torneio_id", id)
     .eq("tipo", "eliminatoria")
-    .single();
+    .maybeSingle();
 
   // Buscar jogos de eliminação
   const { data: jogos } = await supabase
@@ -75,14 +75,15 @@ export default async function PaginaEliminatoria({ params }: { params: Promise<{
       <h1 className="mb-2 text-3xl font-black tracking-tight">🏆 Eliminatória</h1>
       <p className="mb-6 text-suave">Meias-finais, final e jogos de classificação</p>
 
-      {!faseEliminatoria ? (
+      {!faseEliminatoria || !jogos || jogos.length === 0 ? (
         <div className="rounded-2xl border border-borda-aviso bg-aviso/10 p-6">
-          <p className="font-semibold text-aviso">⚠️ Nenhuma fase de eliminação criada</p>
+          <p className="font-semibold text-aviso">⚠️ A eliminatória ainda não tem jogos</p>
           <p className="mt-2 text-sm text-suave">
-            Primeiro, configure as regras de qualificação e aplique-as para criar a fase de eliminação.
+            Quando os jogos dos grupos tiverem todos resultado, vá a Qualificação e carregue em
+            “Gerar Jogos da Eliminatória”.
           </p>
           <Link
-            href={`/admin/torneios/${id}/qualificacao`}
+            href={`/admin/torneios/${id}/qualificacao/visualizar`}
             className="mt-4 inline-flex rounded-lg bg-clube px-4 py-2 text-sm font-semibold text-clube-texto transition-opacity hover:opacity-80"
           >
             Ir para Qualificação
