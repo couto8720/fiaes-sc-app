@@ -624,11 +624,11 @@ export type Database = {
           fase_torneio_id: string | null
           golos_equipa_1: number | null
           golos_equipa_2: number | null
-          penaltis_equipa_1: number | null
-          penaltis_equipa_2: number | null
           id: string
           jogo_id: string | null
           local_id: string | null
+          penaltis_equipa_1: number | null
+          penaltis_equipa_2: number | null
           rodada: number | null
           torneio_id: string
         }
@@ -644,11 +644,11 @@ export type Database = {
           fase_torneio_id?: string | null
           golos_equipa_1?: number | null
           golos_equipa_2?: number | null
-          penaltis_equipa_1?: number | null
-          penaltis_equipa_2?: number | null
           id?: string
           jogo_id?: string | null
           local_id?: string | null
+          penaltis_equipa_1?: number | null
+          penaltis_equipa_2?: number | null
           rodada?: number | null
           torneio_id: string
         }
@@ -663,11 +663,11 @@ export type Database = {
           fase_torneio_id?: string | null
           golos_equipa_1?: number | null
           golos_equipa_2?: number | null
-          penaltis_equipa_1?: number | null
-          penaltis_equipa_2?: number | null
           id?: string
           jogo_id?: string | null
           local_id?: string | null
+          penaltis_equipa_1?: number | null
+          penaltis_equipa_2?: number | null
           rodada?: number | null
           torneio_id?: string
         }
@@ -1287,7 +1287,6 @@ export type Perfil = Linha<"perfis">;
 export type GoloLinha = Linha<"golos">;
 export type ExpulsaoLinha = Linha<"expulsoes">;
 export type Adepto = Linha<"adeptos">;
-export type MensagemSuporte = Linha<"mensagens_suporte">;
 export type Torneio = Linha<"torneios">;
 export type EquipaTorneio = Linha<"equipas_torneio">;
 export type JogoTorneio = Linha<"jogos_torneio">;
