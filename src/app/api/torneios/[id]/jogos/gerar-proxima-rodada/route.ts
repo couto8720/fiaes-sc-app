@@ -2,7 +2,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { sessaoStaffApi } from "@/lib/sessao";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { identificarJogos, vencedorPerdedor, ROTULO_DISPUTA, type Disputa } from "@/lib/eliminatoria";
+import { jogosRodada2, ROTULO_DISPUTA, type Disputa } from "@/lib/eliminatoria";
 
 type NovoJogo = Database["public"]["Tables"]["jogos_torneio"]["Insert"];
 
@@ -41,51 +41,28 @@ export async function POST(
 
     if ((jogos ?? []).some((j) => j.rodada === 2)) return erro("Os jogos da rodada 2 já existem");
 
-    const { meias, cruzamentos } = identificarJogos(jogos ?? []);
-
-    // 2. Vencedores e derrotados da rodada 1 (meias-finais e, se houver, cruzamentos do 5.º-8.º)
-    if (meias.length !== 2) return erro("Meias-finais não encontradas");
-    const decide = (lista: typeof meias, nome: string) => {
-      const res = lista.map(vencedorPerdedor);
-      if (res.some((r) => r === null)) {
-        throw new Error(
-          `Há ${nome} sem resultado ou empatados. Na eliminatória o resultado tem de ter um vencedor (por exemplo, já com os penáltis).`
-        );
-      }
-      return res as { vencedor: string; perdedor: string }[];
-    };
-
-    let resMeias: { vencedor: string; perdedor: string }[];
-    let resCruzamentos: { vencedor: string; perdedor: string }[] = [];
+    // 2. Final e 3.º/4.º (meias-finais); 5.º/6.º e 7.º/8.º (cruzamentos, se houver)
+    let pares: ReturnType<typeof jogosRodada2>;
     try {
-      resMeias = decide(meias, "meias-finais");
-      if (cruzamentos.length === 2) resCruzamentos = decide(cruzamentos, "cruzamentos do 5.º-8.º");
+      pares = jogosRodada2(jogos ?? [], {
+        terceiro: !!torneio.tem_terceiro_lugar,
+        setimo: !!torneio.tem_setimo_lugar,
+      });
     } catch (e) {
       return erro(e instanceof Error ? e.message : "Resultados em falta");
     }
 
     // 3. Jogos da rodada 2
-    const jogo = (equipa1: string, equipa2: string, disputa: Disputa): NovoJogo => ({
+    const novos: NovoJogo[] = pares.map((p) => ({
       torneio_id: id,
       fase_torneio_id: fase.id,
-      equipa_1_id: equipa1,
-      equipa_2_id: equipa2,
+      equipa_1_id: p.equipa1,
+      equipa_2_id: p.equipa2,
       rodada: 2,
-      disputa,
+      disputa: p.disputa,
       golos_equipa_1: null,
       golos_equipa_2: null,
-    });
-
-    const novos: NovoJogo[] = [jogo(resMeias[0].vencedor, resMeias[1].vencedor, "final")];
-    if (torneio.tem_terceiro_lugar) {
-      novos.push(jogo(resMeias[0].perdedor, resMeias[1].perdedor, "terceiro"));
-    }
-    if (resCruzamentos.length === 2) {
-      novos.push(jogo(resCruzamentos[0].vencedor, resCruzamentos[1].vencedor, "quinto"));
-      if (torneio.tem_setimo_lugar) {
-        novos.push(jogo(resCruzamentos[0].perdedor, resCruzamentos[1].perdedor, "setimo"));
-      }
-    }
+    }));
 
     const { error: erroJogos } = await supabase.from("jogos_torneio").insert(novos);
     if (erroJogos) {
