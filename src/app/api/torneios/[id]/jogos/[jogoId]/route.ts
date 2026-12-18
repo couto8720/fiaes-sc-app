@@ -1,6 +1,7 @@
 import { sessaoStaffApi } from "@/lib/sessao";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { validarPenaltis } from "@/lib/eliminatoria";
 
 export async function PUT(
   req: NextRequest,
@@ -15,6 +16,22 @@ export async function PUT(
     const body = await req.json();
 
     const { golos_equipa_1, golos_equipa_2, estado, data_hora, local_id, equipa_1_id, equipa_2_id } = body;
+
+    // Penáltis: só num empate (desempate da eliminatória); noutro resultado ficam vazios.
+    // Um ecrã que não envia penáltis e grava um empate deixa ficar os que já estavam.
+    const enviouPenaltis = "penaltis_equipa_1" in body || "penaltis_equipa_2" in body;
+    const empate = golos_equipa_1 != null && golos_equipa_1 === golos_equipa_2;
+    let penaltis: Partial<ReturnType<typeof validarPenaltis>> = {};
+    try {
+      if (enviouPenaltis || !empate) penaltis = validarPenaltis(
+        golos_equipa_1 ?? null,
+        golos_equipa_2 ?? null,
+        body.penaltis_equipa_1,
+        body.penaltis_equipa_2,
+      );
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : "Penáltis inválidos" }, { status: 400 });
+    }
 
     // Troca das equipas do jogo (opcional): têm de ser 2 equipas diferentes deste torneio.
     const equipas: { equipa_1_id?: string; equipa_2_id?: string } = {};
@@ -78,6 +95,7 @@ export async function PUT(
         ...equipas,
         golos_equipa_1,
         golos_equipa_2,
+        ...penaltis,
         data_hora,
         local_id: finalLocalId || null,
         estado: estado || "final",

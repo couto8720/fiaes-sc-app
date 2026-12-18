@@ -1277,6 +1277,35 @@ begin
 end;
 $$;
 
+-- ===== 20261218120000_penaltis_eliminatoria.sql =====
+-- Desempate por penáltis nos jogos da eliminatória dos torneios.
+-- Só se preenchem quando o jogo acaba empatado; o vencedor é quem marcou mais penáltis.
+
+alter table public.jogos_torneio
+  add column if not exists penaltis_equipa_1 integer,
+  add column if not exists penaltis_equipa_2 integer;
+
+comment on column public.jogos_torneio.penaltis_equipa_1 is
+  'Penáltis marcados pela equipa 1 no desempate (só em jogos da eliminatória empatados)';
+comment on column public.jogos_torneio.penaltis_equipa_2 is
+  'Penáltis marcados pela equipa 2 no desempate (só em jogos da eliminatória empatados)';
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'jogos_torneio_penaltis_check') then
+    alter table public.jogos_torneio
+      add constraint jogos_torneio_penaltis_check check (
+        (penaltis_equipa_1 is null and penaltis_equipa_2 is null)
+        or (
+          penaltis_equipa_1 >= 0 and penaltis_equipa_2 >= 0
+          and penaltis_equipa_1 <> penaltis_equipa_2
+          and golos_equipa_1 is not null and golos_equipa_1 = golos_equipa_2
+        )
+      );
+  end if;
+end;
+$$;
+
 -- ===== Registo das migrações (para a CLI do Supabase saber o que já está aplicado) =====
 create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text);
@@ -1313,4 +1342,5 @@ insert into supabase_migrations.schema_migrations (version, name, statements) va
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261203120000', 'repor_ligacao_perfis_auth', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261215120000', 'mensagens_suporte', '{}') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261216120000', 'classificacao_5_8', '{}') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261218120000', 'penaltis_eliminatoria', '{}') on conflict (version) do nothing;
 notify pgrst, 'reload schema';

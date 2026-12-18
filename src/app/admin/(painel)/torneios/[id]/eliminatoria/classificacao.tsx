@@ -13,6 +13,8 @@ interface Jogo {
   equipa_2_id: string | null;
   golos_equipa_1: number | null;
   golos_equipa_2: number | null;
+  penaltis_equipa_1?: number | null;
+  penaltis_equipa_2?: number | null;
   rodada: number | null;
   disputa?: string | null;
   equipa_1?: Equipa | null;

@@ -5,6 +5,9 @@ import {
   cruzamentos5a8,
   identificarJogos,
   vencedorPerdedor,
+  jogosRodada2,
+  textoPenaltis,
+  validarPenaltis,
   type JogoEliminatoria,
 } from "../src/lib/eliminatoria.ts";
 import { classificarGrupo } from "../src/lib/desempateTorneio.ts";
@@ -103,4 +106,34 @@ test("classificarGrupo calcula pontos e golos e ignora jogos de fora do grupo", 
     c.map((l) => [l.id, l.pontos, l.gm, l.gs]),
     [["A", 3, 2, 0], ["C", 1, 1, 1], ["B", 1, 1, 3]],
   );
+});
+
+test("penáltis: empate decidido nos penáltis tem vencedor", () => {
+  const empate = { ...jogo("A", "B", 1, 1, 1, "meia_final"), penaltis_equipa_1: 3, penaltis_equipa_2: 4 };
+  assert.deepEqual(vencedorPerdedor(empate), { vencedor: "B", perdedor: "A" });
+  assert.equal(textoPenaltis(empate), "3-4 g.p.");
+  assert.equal(vencedorPerdedor({ ...empate, penaltis_equipa_1: null, penaltis_equipa_2: null }), null);
+  assert.equal(textoPenaltis(jogo("A", "B", 2, 1, 1, "final")), "");
+});
+
+test("penáltis: a 2.ª rodada usa o vencedor dos penáltis", () => {
+  const r1 = [
+    { ...jogo("A", "B", 0, 0, 1, "meia_final"), penaltis_equipa_1: 5, penaltis_equipa_2: 4 },
+    jogo("C", "D", 1, 2, 1, "meia_final"),
+  ];
+  assert.deepEqual(
+    jogosRodada2(r1, { terceiro: true, setimo: true }).map((p) => `${p.disputa}:${p.equipa1}×${p.equipa2}`),
+    ["final:A×D", "terceiro:B×C"],
+  );
+});
+
+test("penáltis: validação ao guardar", () => {
+  const nenhum = { penaltis_equipa_1: null, penaltis_equipa_2: null };
+  assert.deepEqual(validarPenaltis(2, 2, 4, 3), { penaltis_equipa_1: 4, penaltis_equipa_2: 3 });
+  assert.deepEqual(validarPenaltis(2, 1, 4, 3), nenhum); // sem empate, os penáltis não contam
+  assert.deepEqual(validarPenaltis(1, 1, null, ""), nenhum); // empate ainda sem penáltis
+  assert.deepEqual(validarPenaltis(null, null, 4, 3), nenhum);
+  assert.throws(() => validarPenaltis(1, 1, 3, 3), /empatados/);
+  assert.throws(() => validarPenaltis(1, 1, 3, null), /duas equipas/);
+  assert.throws(() => validarPenaltis(1, 1, -1, 2), /duas equipas/);
 });

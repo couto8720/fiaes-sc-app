@@ -624,6 +624,8 @@ export type Database = {
           fase_torneio_id: string | null
           golos_equipa_1: number | null
           golos_equipa_2: number | null
+          penaltis_equipa_1: number | null
+          penaltis_equipa_2: number | null
           id: string
           jogo_id: string | null
           local_id: string | null
@@ -642,6 +644,8 @@ export type Database = {
           fase_torneio_id?: string | null
           golos_equipa_1?: number | null
           golos_equipa_2?: number | null
+          penaltis_equipa_1?: number | null
+          penaltis_equipa_2?: number | null
           id?: string
           jogo_id?: string | null
           local_id?: string | null
@@ -659,6 +663,8 @@ export type Database = {
           fase_torneio_id?: string | null
           golos_equipa_1?: number | null
           golos_equipa_2?: number | null
+          penaltis_equipa_1?: number | null
+          penaltis_equipa_2?: number | null
           id?: string
           jogo_id?: string | null
           local_id?: string | null
